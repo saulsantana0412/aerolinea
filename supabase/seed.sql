@@ -1,75 +1,70 @@
--- 1. LIMPIEZA INICIAL
--- Esto permite que puedas correr el seed varias veces sin errores de duplicidad
-TRUNCATE TABLE boletos, reservas, pasajeros, vuelos, asientos_avion, aviones, planes_tarifarios, tipos_pasajero, aeropuertos, ciudades, paises, roles CASCADE;
+-- ==========================================
+-- SEED DATA: AEROLÍNEA PREMIUM
+-- ==========================================
 
--- 2. ROLES
-INSERT INTO roles (id, nombre) VALUES 
-(1, 'Administrador'), 
-(2, 'Cliente');
-
--- 3. PAÍSES
+-- 1. GEOGRAFÍA
 INSERT INTO paises (id, nombre, codigo_iso) VALUES 
 (1, 'República Dominicana', 'DO'),
 (2, 'Estados Unidos', 'US'),
 (3, 'España', 'ES'),
-(4, 'Colombia', 'CO');
+(4, 'Francia', 'FR')
+ON CONFLICT (id) DO NOTHING;
 
--- 4. CIUDADES
 INSERT INTO ciudades (id, nombre, pais_id) VALUES 
 (1, 'Santo Domingo', 1),
 (2, 'Punta Cana', 1),
 (3, 'Miami', 2),
 (4, 'Nueva York', 2),
 (5, 'Madrid', 3),
-(6, 'Bogotá', 4);
+(6, 'París', 4)
+ON CONFLICT (id) DO NOTHING;
 
--- 5. AEROPUERTOS (Usamos UUIDs fijos para vincularlos fácilmente)
-INSERT INTO aeropuertos (id, codigo_iata, nombre, ciudad_id) VALUES 
-('a0000000-0000-0000-0000-000000000001', 'SDQ', 'Aeropuerto Int. Las Américas', 1),
-('a0000000-0000-0000-0000-000000000002', 'PUJ', 'Aeropuerto Int. de Punta Cana', 2),
-('a0000000-0000-0000-0000-000000000003', 'MIA', 'Miami International Airport', 3),
-('a0000000-0000-0000-0000-000000000004', 'JFK', 'John F. Kennedy Int. Airport', 4),
-('a0000000-0000-0000-0000-000000000005', 'MAD', 'Adolfo Suárez Madrid-Barajas', 5),
-('a0000000-0000-0000-0000-000000000006', 'BOG', 'Aeropuerto Int. El Dorado', 6);
+-- Usamos UUIDs fijos para facilitar las relaciones en el seed
+INSERT INTO aeropuertos (id, codigo_iata, nombre, ciudad_id, timezone) VALUES 
+('a0000000-0000-0000-0000-000000000001', 'SDQ', 'Aeropuerto Internacional Las Américas', 1, 'America/Santo_Domingo'),
+('a0000000-0000-0000-0000-000000000002', 'PUJ', 'Aeropuerto Internacional de Punta Cana', 2, 'America/Santo_Domingo'),
+('a0000000-0000-0000-0000-000000000003', 'MIA', 'Miami International Airport', 3, 'America/New_York'),
+('a0000000-0000-0000-0000-000000000004', 'JFK', 'John F. Kennedy International Airport', 4, 'America/New_York'),
+('a0000000-0000-0000-0000-000000000005', 'MAD', 'Adolfo Suárez Madrid-Barajas', 5, 'Europe/Madrid'),
+('a0000000-0000-0000-0000-000000000006', 'CDG', 'Charles de Gaulle Airport', 6, 'Europe/Paris')
+ON CONFLICT (id) DO NOTHING;
 
--- 6. TIPOS DE PASAJERO
-INSERT INTO tipos_pasajero (id, nombre, descuento_porcentaje) VALUES 
-(1, 'Adulto', 0.00),
-(2, 'Niño', 0.25);
+-- 2. FLOTA Y CABINA PREMIUM
+INSERT INTO modelos_aeronave (id, fabricante, modelo) VALUES 
+(1, 'Airbus', 'A350-900 Ultra Long Range'),
+(2, 'Boeing', '777X Premium'),
+(3, 'Airbus', 'A321neo Elite')
+ON CONFLICT (id) DO NOTHING;
 
--- 7. PLANES TARIFARIOS
-INSERT INTO planes_tarifarios (id, nombre, seleccion_asiento, equipaje_bodega, asiento_premium, cargo_adicional) VALUES 
-(1, 'Básico', false, 0, false, 0.00),
-(2, 'Estándar', true, 0, false, 30.00),
-(3, 'Premium', true, 1, true, 80.00);
+INSERT INTO tipos_suite (id, nombre, capacidad, precio_extra) VALUES 
+(1, 'Suite Individual (The Pod)', 1, 0.00),
+(2, 'Suite Doble (Honeymoon)', 2, 250.00),
+(3, 'First Class Residence', 2, 800.00)
+ON CONFLICT (id) DO NOTHING;
 
--- 8. AVIONES
-INSERT INTO aviones (id, matricula, modelo) VALUES 
-('b0000000-0000-0000-0000-000000000001', 'HI-1042', 'Boeing 737 MAX 8'),
-('b0000000-0000-0000-0000-000000000002', 'HI-1043', 'Airbus A320');
+INSERT INTO configuraciones_cabina (id, modelo_aeronave_id, nombre) VALUES 
+('c0000000-0000-0000-0000-000000000001', 1, 'Configuración A350 - All Suites'),
+('c0000000-0000-0000-0000-000000000002', 2, 'Configuración 777X - Royal Class')
+ON CONFLICT (id) DO NOTHING;
 
--- 9. ASIENTOS (Generación dinámica con PL/pgSQL ajustada a 3x3)
--- Este bloque crea 10 filas de 6 asientos (A, B, C, D, E, F) para el Avión 1.
-DO $$
-DECLARE
-    fila_actual INT;
-    letra_actual CHAR;
-    es_prem BOOLEAN;
-BEGIN
-    FOR fila_actual IN 1..10 LOOP
-        -- Las primeras 2 filas las marcamos como Premium (asientos con más espacio)
-        IF fila_actual <= 2 THEN es_prem := TRUE; ELSE es_prem := FALSE; END IF;
-        
-        -- Aquí está la magia: Iteramos sobre las 6 letras del alfabeto correspondientes
-        FOREACH letra_actual IN ARRAY ARRAY['A', 'B', 'C', 'D', 'E', 'F'] LOOP
-            INSERT INTO asientos_avion (avion_id, fila, letra, es_premium) 
-            VALUES ('b0000000-0000-0000-0000-000000000001', fila_actual, letra_actual, es_prem);
-        END LOOP;
-    END LOOP;
-END $$;
+-- Insertar Suites para el A350 (c0000000-0000-0000-0000-000000000001)
+INSERT INTO suites (configuracion_id, codigo, tipo_suite_id, posicion_x, posicion_y) VALUES 
+('c0000000-0000-0000-0000-000000000001', '1A', 1, 1, 1),
+('c0000000-0000-0000-0000-000000000001', '1E', 2, 1, 2), -- Doble en el centro
+('c0000000-0000-0000-0000-000000000001', '1K', 1, 1, 4),
+('c0000000-0000-0000-0000-000000000001', '2A', 1, 2, 1),
+('c0000000-0000-0000-0000-000000000001', '2E', 2, 2, 2),
+('c0000000-0000-0000-0000-000000000001', '2K', 1, 2, 4);
 
--- 10. VUELOS PROGRAMADOS (Ajustado al CHAR(1))
-INSERT INTO vuelos (id, numero_vuelo, origen_id, destino_id, avion_id, fecha_salida, duracion_minutos, precio_base, estado) VALUES 
-('c0000000-0000-0000-0000-000000000001', 'AERO-101', 'a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000001', NOW() + INTERVAL '2 days', 120, 150.00, 'P'),
-('c0000000-0000-0000-0000-000000000002', 'AERO-102', 'a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000004', 'b0000000-0000-0000-0000-000000000001', NOW() + INTERVAL '5 days', 240, 250.00, 'P'),
-('c0000000-0000-0000-0000-000000000003', 'AERO-103', 'a0000000-0000-0000-0000-000000000005', 'a0000000-0000-0000-0000-000000000006', 'b0000000-0000-0000-0000-000000000002', NOW() + INTERVAL '15 days', 600, 650.00, 'P');
+-- Insertar Aeronaves físicas
+INSERT INTO aeronaves (id, matricula, modelo_id, configuracion_cabina_id) VALUES 
+('f0000000-0000-0000-0000-000000000001', 'HI-1050', 1, 'c0000000-0000-0000-0000-000000000001'),
+('f0000000-0000-0000-0000-000000000002', 'HI-1051', 2, 'c0000000-0000-0000-0000-000000000002')
+ON CONFLICT (id) DO NOTHING;
+
+-- 3. VUELOS INICIALES (Programados para los próximos días)
+INSERT INTO vuelos (id, numero_vuelo, origen_id, destino_id, aeronave_id, fecha_salida, fecha_llegada, tarifa_base, estado) VALUES 
+('c0000000-0000-0000-0000-000000000010', 'AERO-701', 'a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-000000000001', NOW() + INTERVAL '1 day', NOW() + INTERVAL '1 day 2 hours', 450.00, 'Programado'),
+('c0000000-0000-0000-0000-000000000020', 'AERO-702', 'a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000004', 'f0000000-0000-0000-0000-000000000001', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 4 hours', 580.00, 'Programado'),
+('c0000000-0000-0000-0000-000000000030', 'AERO-900', 'a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000005', 'f0000000-0000-0000-0000-000000000002', NOW() + INTERVAL '7 days', NOW() + INTERVAL '7 days 8 hours', 1250.00, 'Programado')
+ON CONFLICT (id) DO NOTHING;

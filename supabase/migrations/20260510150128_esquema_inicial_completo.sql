@@ -1,3 +1,4 @@
+/*
 -- ==========================================
 -- 1. GEOGRAFÍA Y CATÁLOGOS
 -- ==========================================
@@ -231,3 +232,4 @@ ALTER TABLE pasajeros DISABLE ROW LEVEL SECURITY;
 ALTER TABLE reservas DISABLE ROW LEVEL SECURITY; 
 ALTER TABLE boletos DISABLE ROW LEVEL SECURITY; 
 ALTER TABLE pagos DISABLE ROW LEVEL SECURITY;
+*/

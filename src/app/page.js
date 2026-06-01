@@ -1,8 +1,22 @@
+import HeroSearch from '@/components/landing/HeroSearch';
+import SuitesPreview from '@/components/landing/SuitesPreview';
+import ServicesPreview from '@/components/landing/ServicesPreview';
+import PhilosophyFooter from '@/components/landing/PhilosophyFooter';
+
 export default function Home() {
   return (
-    <div className="text-center">
-      <h1 className="text-4xl font-bold mb-4">Bienvenido a nuestra Aereolinea</h1>
-      <p className="text-lg text-gray-600">El cielo ya no es el límite.</p>
+    <div className="text-black font-san">
+      {/* 1. Buscador y Hero */}
+      <HeroSearch />
+
+      {/* 2. Catálogo de Suites de la BD */}
+      <SuitesPreview />
+
+      {/* 3. Catálogo de Servicios VIP de la BD */}
+      <ServicesPreview />
+
+      {/* 4. Filosofía y Pie de página */}
+      <PhilosophyFooter />
     </div>
-  )
+  );
 }
