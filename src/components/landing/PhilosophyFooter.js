@@ -1,39 +1,41 @@
 import Link from 'next/link';
+import Button from '@/components/ui/Button';
+import ArrowRightIcon from '@/components/icons/ArrowRightIcon';
 
 export default function PhilosophyFooter() {
   return (
     <>
-      <section className="px-10 py-24 border-t border-yellow-600 grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-20 bg-white items-center">
+      <section className="px-md lg:px-xl py-2xl border-t border-brand-gold grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-20 bg-white items-center">
         <div>
-          <div className="text-[10px] tracking-[0.35em] uppercase text-yellow-600 mb-6">Nuestra filosofía</div>
-          <div className="font-serif text-[36px] font-light text-black leading-tight">
-            "El verdadero lujo no se mide en metros cuadrados, sino en la calidad del <em className="italic text-yellow-600">silencio</em>."
+          <div className="text-ui uppercase text-brand-goldDark mb-6">Nuestra filosofía</div>
+          <div className="font-serif text-h2 font-light text-brand-dark leading-tight">
+            "El verdadero lujo no se mide en metros cuadrados, sino en la calidad del <em className="italic text-brand-gold">silencio</em>."
           </div>
         </div>
         <div>
-          <div className="text-[13px] text-gray-700 leading-relaxed">
-            <p className="mb-4">Fundamos Lumière Airways con una certeza: el mundo ya tiene suficientes aerolíneas de primera clase. Lo que faltaba era algo radicalmente distinto — un espacio aéreo donde la privacidad, el arte y la gastronomía confluyen en una experiencia sin parangón.</p>
+          <div className="text-small text-brand-dark/70 leading-relaxed">
+            <p className="mb-4">Fundamos Aureum Sky con una certeza: el mundo ya tiene suficientes aerolíneas de primera clase. Lo que faltaba era algo radicalmente distinto — un espacio aéreo donde la privacidad, el arte y la gastronomía confluyen en una experiencia sin parangón.</p>
             <p className="mb-4">Cada Suite es diseñada por arquitectos de interiores de lujo. Cada ruta, curada para minimizar el tiempo en tierra y maximizar el tiempo en el aire. Cada miembro de la tripulación, formado durante 18 meses antes de su primer vuelo.</p>
-            <button className="text-[11px] tracking-[0.18em] uppercase text-black flex items-center gap-2 hover:text-yellow-600 transition-colors">
-              Conocer nuestra historia <i className="ti ti-arrow-right"></i>
-            </button>
+            <Button variant="ghost" href="/experiencias">
+              Conocer nuestra historia <ArrowRightIcon className="w-4 h-4" />
+            </Button>
           </div>
-          <div className="mt-6 font-serif italic text-[15px] text-yellow-600">— Lumière Airways, fundada 2019</div>
+          <div className="mt-6 font-serif italic text-small text-brand-gold">— Aureum Sky, fundada 2019</div>
         </div>
       </section>
 
-      <footer className="px-10 py-10 border-t border-yellow-600 flex flex-col md:flex-row items-center justify-between bg-white gap-6">
-        <div className="font-serif text-[18px] font-light tracking-[0.15em] text-yellow-600">
-          Lumière <span className="italic font-light">Airways</span>
+      <footer className="px-md lg:px-xl py-10 border-t border-brand-gold flex flex-col md:flex-row items-center justify-between bg-white gap-6">
+        <div className="font-serif text-[18px] font-light tracking-[0.15em] text-brand-gold">
+          Aureum <span className="italic font-light">Sky</span>
         </div>
         <div className="flex flex-wrap justify-center gap-6 md:gap-8">
-          <Link href="/rutas" className="text-[10px] tracking-[0.18em] uppercase text-black hover:text-yellow-600 transition-colors">Suites</Link>
-          <Link href="/rutas" className="text-[10px] tracking-[0.18em] uppercase text-black hover:text-yellow-600 transition-colors">Rutas</Link>
-          <Link href="#" className="text-[10px] tracking-[0.18em] uppercase text-black hover:text-yellow-600 transition-colors">Servicios VIP</Link>
-          <Link href="#" className="text-[10px] tracking-[0.18em] uppercase text-black hover:text-yellow-600 transition-colors">Sobre nosotros</Link>
+          <Link href="/suites" className="text-ui uppercase text-brand-dark hover:text-brand-goldDark transition-all duration-300">Suites</Link>
+          <Link href="/rutas" className="text-ui uppercase text-brand-dark hover:text-brand-goldDark transition-all duration-300">Rutas</Link>
+          <Link href="/servicios-vip" className="text-ui uppercase text-brand-dark hover:text-brand-goldDark transition-all duration-300">Servicios VIP</Link>
+          <Link href="/experiencias" className="text-ui uppercase text-brand-dark hover:text-brand-goldDark transition-all duration-300">Sobre nosotros</Link>
         </div>
-        <div className="text-[10px] text-gray-500 tracking-[0.05em] text-center md:text-right">
-          © {new Date().getFullYear()} Lumière Airways. Todos los derechos reservados.
+        <div className="text-ui text-brand-dark/65 tracking-[0.05em] text-center md:text-right">
+          © {new Date().getFullYear()} Aureum Sky. Todos los derechos reservados.
         </div>
       </footer>
     </>

@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useParams } from 'next/navigation';
 import { useReserva } from '../ReservaContext';
+import Button from '@/components/ui/Button';
+import LoadingState from '@/components/ui/LoadingState';
+import CloseIcon from '@/components/icons/CloseIcon';
+import { Users } from 'lucide-react';
+import { SUITES_CATALOG } from '@/lib/suites';
 
 export default function PasoSuite() {
   const { vueloId } = useParams();
@@ -20,9 +25,11 @@ export default function PasoSuite() {
     if (vueloId) fetchSuites();
   }, [vueloId]);
 
-  if (loading) return <div className="h-64 flex items-center justify-center"><p className="text-[10px] tracking-[0.2em] uppercase text-gray-400 font-bold animate-pulse">Obteniendo esquema de flota...</p></div>;
+  if (loading) {
+    return <LoadingState message="Obteniendo esquema de flota..." fullHeight={false} />;
+  }
 
-  const maxFilas = Math.max(...suites.map(s => s.posicion_x + (s.alto_ui - 1)), 1);
+  const maxFilas = Math.max(...suites.map((s) => s.posicion_x + (s.alto_ui - 1)), 1);
 
   const handleSeleccionar = (suite) => {
     if (suite.estado === 'Ocupada') return;
@@ -30,48 +37,72 @@ export default function PasoSuite() {
   };
 
   return (
-    <div className="bg-white p-8 md:p-12 border border-gray-100 flex flex-col items-center">
-      
-      <div className="text-center mb-12">
-        <h2 className="font-serif text-3xl text-black">Esquema del Habitáculo</h2>
-        <p className="text-gray-500 mt-2 text-sm">Seleccione su espacio privado. Configuración 1-1.</p>
+    <div className="flex flex-col items-center border border-brand-border bg-white p-8 md:p-xl">
+      <div className="mb-12 text-center">
+        <h2 className="font-serif text-h2 text-brand-dark">Esquema del Habitáculo</h2>
+        <p className="mt-2 text-small text-brand-dark/60">Seleccione su espacio privado. Configuración 1-1.</p>
       </div>
 
-      <div className="flex flex-wrap justify-center gap-8 mb-12 text-[10px] tracking-[0.2em] uppercase font-bold text-gray-400">
-        <div className="flex items-center gap-2"><div className="w-3 h-3 border border-gray-300"></div> Disponible</div>
-        <div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-950"></div> Su Selección</div>
-        <div className="flex items-center gap-2"><div className="w-3 h-3 bg-gray-100 border border-gray-200"></div> Reservada</div>
+      <div className="mb-12 flex flex-wrap justify-center gap-8 text-ui font-bold uppercase tracking-[0.2em] text-brand-dark/65">
+        <div className="flex items-center gap-2">
+          <div className="h-3 w-3 border border-brand-border" /> Disponible
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-3 w-3 bg-brand-dark" /> Su Selección
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-3 w-3 border border-brand-border bg-brand-goldLight/30" /> Reservada
+        </div>
       </div>
 
-      <div className="relative bg-[#FAFAFA] border border-gray-200 rounded-t-[120px] rounded-b-xl p-6 pt-32 pb-16 w-full max-w-sm mx-auto shadow-inner">
+      <div className="relative mx-auto w-full max-w-sm rounded-b-xl rounded-t-[120px] border border-brand-border bg-brand-bg p-6 pb-16 pt-32 shadow-soft">
         {/* Cabina Pilotos */}
-        <div className="absolute top-8 left-1/2 -translate-x-1/2 w-16 h-8 border border-gray-300 rounded-t-full opacity-50"></div>
+        <div className="absolute left-1/2 top-8 h-8 w-16 -translate-x-1/2 rounded-t-full border border-brand-border opacity-50" />
 
-        <div className="grid gap-4 relative z-10" style={{ gridTemplateColumns: '1fr 80px 1fr', gridTemplateRows: `repeat(${maxFilas}, minmax(100px, auto))` }}>
+        <div
+          className="relative z-10 grid gap-4"
+          style={{
+            gridTemplateColumns: '1fr 80px 1fr',
+            gridTemplateRows: `repeat(${maxFilas}, minmax(100px, auto))`,
+          }}
+        >
           {suites.map((suite) => {
             const isSelected = suiteSeleccionada?.suite_id === suite.suite_id;
             const isOccupied = suite.estado === 'Ocupada';
+            const capacidad = SUITES_CATALOG.find((s) => s.nombre === suite.tipo_suite)?.capacidad;
 
             return (
-              <button
+              <Button
                 key={suite.suite_id}
-                onClick={() => handleSeleccionar(suite)}
+                variant="seat"
+                isSelected={isSelected}
                 disabled={isOccupied}
+                onClick={() => handleSeleccionar(suite)}
                 style={{ gridColumn: `${suite.posicion_y}`, gridRow: `${suite.posicion_x} / span ${suite.alto_ui}` }}
-                className={`relative rounded-none p-4 flex flex-col items-center justify-center transition-all duration-300 border ${
-                  isOccupied 
-                    ? 'bg-gray-100 border-gray-200 text-gray-300 cursor-not-allowed' 
-                    : isSelected
-                      ? 'bg-blue-950 border-blue-950 text-white shadow-lg transform scale-105 z-10'
-                      : 'bg-white border-gray-300 text-black hover:border-yellow-600 hover:text-yellow-600'
-                }`}
               >
-                <span className="font-serif text-2xl mb-1">{suite.codigo}</span>
-                <span className={`text-[8px] font-bold uppercase tracking-widest text-center ${isSelected ? 'text-yellow-500' : 'text-gray-400'}`}>
+                <span className="mb-1 font-serif text-2xl">{suite.codigo}</span>
+                <span
+                  className={`text-center text-ui font-bold uppercase ${
+                    isSelected ? 'text-brand-goldLight' : 'text-brand-dark/65'
+                  }`}
+                >
                   {suite.tipo_suite}
                 </span>
-                {isOccupied && <span className="absolute inset-0 flex items-center justify-center text-xl opacity-30">✕</span>}
-              </button>
+                {capacidad && (
+                  <span
+                    className={`mt-1 flex items-center gap-1 text-ui font-bold ${
+                      isSelected ? 'text-brand-goldLight' : 'text-brand-dark/65'
+                    }`}
+                  >
+                    <Users className="h-3 w-3" strokeWidth={1.75} /> {capacidad}
+                  </span>
+                )}
+                {isOccupied && (
+                  <span className="absolute inset-0 flex items-center justify-center opacity-30">
+                    <CloseIcon className="h-5 w-5" />
+                  </span>
+                )}
+              </Button>
             );
           })}
         </div>

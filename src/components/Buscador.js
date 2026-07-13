@@ -2,13 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Button from './ui/Button';
+import ArrowRightIcon from './icons/ArrowRightIcon';
+import CloseIcon from './icons/CloseIcon';
+
+const FILTROS_VACIOS = { origen: '', destino: '', fecha: '', suite: '' };
 
 export default function Buscador() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [destinos, setDestinos] = useState([]);
   const [tiposSuite, setTiposSuite] = useState([]);
-  const [busqueda, setBusqueda] = useState({ origen: '', destino: '', fecha: '', suite: '' });
+  const [busqueda, setBusqueda] = useState(FILTROS_VACIOS);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -21,9 +27,22 @@ export default function Buscador() {
     fetchData();
   }, []);
 
+  // Refleja los filtros que ya vienen en la URL (p. ej. al llegar desde el
+  // buscador de la portada) para que los selects muestren lo seleccionado.
+  useEffect(() => {
+    setBusqueda({
+      origen: searchParams.get('origen') || '',
+      destino: searchParams.get('destino') || '',
+      fecha: searchParams.get('fecha') || '',
+      suite: searchParams.get('suite') || '',
+    });
+  }, [searchParams]);
+
+  const hayFiltrosActivos = Object.values(busqueda).some(Boolean);
+
   const handleBuscar = (e) => {
     e.preventDefault();
-    
+
     // Creamos los parámetros de URL solo con los campos que el usuario llenó
     const params = new URLSearchParams();
     if (busqueda.origen) params.append('origen', busqueda.origen);
@@ -32,19 +51,24 @@ export default function Buscador() {
     if (busqueda.suite) params.append('suite', busqueda.suite);
 
     const queryString = params.toString();
-    
+
     // Redirigimos a la página de rutas con o sin parámetros
     router.push(queryString ? `/rutas?${queryString}` : '/rutas');
   };
 
+  const handleLimpiar = () => {
+    setBusqueda(FILTROS_VACIOS);
+    router.push('/rutas');
+  };
+
   return (
-    <div className="bg-white border-y border-yellow-600 w-full shadow-sm">
+    <div className="sticky top-[10vh] z-30 bg-white border-y border-brand-gold w-full shadow-soft">
       <form onSubmit={handleBuscar} className="flex flex-col md:flex-row w-full max-w-7xl mx-auto">
-        
+
         {/* Origen (Sin required, opción por defecto vacía) */}
-        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-yellow-600/30 hover:bg-gray-50 transition-colors">
-          <label className="text-[9px] tracking-[0.25em] uppercase text-yellow-600 mb-1 font-bold cursor-pointer">Origen</label>
-          <select value={busqueda.origen} onChange={(e) => setBusqueda({...busqueda, origen: e.target.value})} className="bg-transparent text-black text-[14px] w-full cursor-pointer outline-none appearance-none font-medium">
+        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-brand-gold/30 hover:bg-brand-bg transition-all duration-300">
+          <label className="text-ui uppercase text-brand-goldDark mb-1 font-bold cursor-pointer">Origen</label>
+          <select value={busqueda.origen} onChange={(e) => setBusqueda({...busqueda, origen: e.target.value})} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none appearance-none font-medium">
             <option value="">Cualquier Origen</option>
             {destinos.map(d => (
               // Cambiamos d.id por d.codigo_iata
@@ -54,9 +78,9 @@ export default function Buscador() {
         </div>
 
         {/* Destino (Sin required, opción por defecto vacía) */}
-        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-yellow-600/30 hover:bg-gray-50 transition-colors">
-          <label className="text-[9px] tracking-[0.25em] uppercase text-yellow-600 mb-1 font-bold cursor-pointer">Destino</label>
-          <select value={busqueda.destino} onChange={(e) => setBusqueda({...busqueda, destino: e.target.value})} className="bg-transparent text-black text-[14px] w-full cursor-pointer outline-none appearance-none font-medium">
+        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-brand-gold/30 hover:bg-brand-bg transition-all duration-300">
+          <label className="text-ui uppercase text-brand-goldDark mb-1 font-bold cursor-pointer">Destino</label>
+          <select value={busqueda.destino} onChange={(e) => setBusqueda({...busqueda, destino: e.target.value})} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none appearance-none font-medium">
             <option value="">Cualquier Destino</option>
             {destinos.map(d => (
               // Cambiamos d.id por d.codigo_iata
@@ -66,25 +90,41 @@ export default function Buscador() {
         </div>
 
         {/* Fecha (Sin required) */}
-        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-yellow-600/30 hover:bg-gray-50 transition-colors">
-          <label className="text-[9px] tracking-[0.25em] uppercase text-yellow-600 mb-1 font-bold cursor-pointer">Fecha</label>
-          <input type="date" value={busqueda.fecha} onChange={(e) => setBusqueda({...busqueda, fecha: e.target.value})} className="bg-transparent text-black text-[14px] w-full cursor-pointer outline-none font-medium" />
+        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-brand-gold/30 hover:bg-brand-bg transition-all duration-300">
+          <label className="text-ui uppercase text-brand-goldDark mb-1 font-bold cursor-pointer">Fecha</label>
+          <input
+            type="date"
+            value={busqueda.fecha}
+            onChange={(e) => setBusqueda({ ...busqueda, fecha: e.target.value })}
+            className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none font-medium"
+          />
         </div>
 
         {/* Suite (Sin required) */}
-        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-yellow-600/30 hover:bg-gray-50 transition-colors">
-          <label className="text-[9px] tracking-[0.25em] uppercase text-yellow-600 mb-1 font-bold cursor-pointer">Cabina</label>
-          <select value={busqueda.suite} onChange={(e) => setBusqueda({...busqueda, suite: e.target.value})} className="bg-transparent text-black text-[14px] w-full cursor-pointer outline-none appearance-none font-medium">
+        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-brand-gold/30 hover:bg-brand-bg transition-all duration-300">
+          <label className="text-ui uppercase text-brand-goldDark mb-1 font-bold cursor-pointer">Cabina</label>
+          <select value={busqueda.suite} onChange={(e) => setBusqueda({...busqueda, suite: e.target.value})} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none appearance-none font-medium">
             <option value="">Cualquier Suite</option>
-            {tiposSuite.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+            {tiposSuite.map(s => <option key={s.id} value={s.nombre}>{s.nombre}</option>)}
           </select>
         </div>
 
-        {/* Botón */}
-        <div className="flex items-center bg-yellow-600 hover:bg-yellow-500 transition-colors md:w-48">
-          <button type="submit" className="w-full h-full text-white text-[10px] tracking-[0.22em] uppercase px-6 py-5 font-bold flex justify-center items-center gap-2">
-            Buscar <span className="text-lg">→</span>
+        {/* Limpiar filtros */}
+        {hayFiltrosActivos && (
+          <button
+            type="button"
+            onClick={handleLimpiar}
+            className="flex items-center justify-center gap-1.5 px-4 py-2 md:py-0 text-ui uppercase font-bold text-brand-dark/65 hover:text-brand-error transition-all duration-300"
+          >
+            <CloseIcon className="w-3.5 h-3.5" /> Limpiar
           </button>
+        )}
+
+        {/* Botón */}
+        <div className="flex items-center md:w-48">
+          <Button type="submit" fullWidth className="h-full py-5">
+            Buscar <ArrowRightIcon className="w-4 h-4" />
+          </Button>
         </div>
 
       </form>

@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { ReservaProvider, useReserva } from './ReservaContext';
+import StepIndicator from '@/components/ui/StepIndicator';
+import StepNav from '@/components/ui/StepNav';
+import LoadingState from '@/components/ui/LoadingState';
+import SummaryRow from '@/components/ui/SummaryRow';
 
 import PasoSuite from './components/PasoSuite';
 import PasoPasajeros from './components/PasoPasajeros';
@@ -21,16 +25,18 @@ const PASOS = [
 function AsistenteReserva() {
   const { vueloId } = useParams();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth(); 
-  
+  const { user, loading: authLoading } = useAuth();
+
   const [pasoActual, setPasoActual] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [manifiestoValido, setManifiestoValido] = useState(false);
+  const pasajerosRef = useRef(null);
 
-  const { vuelo, setVuelo, suite, pasajeros, subtotal } = useReserva();
+  const { vuelo, setVuelo, suite, subtotal } = useReserva();
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login'); 
+      router.push('/login');
     }
   }, [user, authLoading, router]);
 
@@ -43,120 +49,114 @@ function AsistenteReserva() {
     if (vueloId) fetchVuelo();
   }, [vueloId, setVuelo]);
 
-  const avanzarPaso = () => setPasoActual((prev) => Math.min(prev + 1, PASOS.length));
+  const avanzarPaso = async () => {
+    // El manifiesto (paso 2) guarda su estado validado en el contexto justo
+    // antes de avanzar. Se espera el resultado de la validación completa
+    // antes de cambiar de paso: si es inválida, nos quedamos en el paso 2
+    // para que los mensajes de error por campo sean visibles.
+    if (pasoActual === 2) {
+      const esValido = await pasajerosRef.current?.submit();
+      if (!esValido) return;
+    }
+    setPasoActual((prev) => Math.min(prev + 1, PASOS.length));
+  };
   const retrocederPaso = () => setPasoActual((prev) => Math.max(prev - 1, 1));
 
   const puedeAvanzar = () => {
     if (pasoActual === 1) return suite !== null;
-    if (pasoActual === 2) {
-      return pasajeros.every(p => p.nombres.trim() && p.apellidos.trim() && p.pasaporte.trim() && p.nacionalidad_id);
-    }
-    return true; 
+    if (pasoActual === 2) return manifiestoValido;
+    return true;
   };
 
   if (authLoading || !user || loading) {
-    return (
-      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center">
-        <p className="text-[10px] tracking-[0.3em] uppercase text-gray-400 font-bold animate-pulse">Preparando entorno seguro...</p>
-      </div>
-    );
+    return <LoadingState message="Preparando entorno seguro..." />;
   }
 
-  if (!vuelo) return <p className="text-center mt-20 text-red-500 font-serif text-2xl">Itinerario no encontrado.</p>;
+  if (!vuelo) return <p className="mt-20 text-center font-serif text-h2 text-brand-error">Itinerario no encontrado.</p>;
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] pt-24 pb-16 px-6 md:px-12 lg:px-24">
-      <div className="max-w-7xl mx-auto flex flex-col gap-12">
-        
-        {/* ENCABEZADO Y STEPPER PREMIUM */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end border-b border-gray-200 pb-8 gap-8">
-          <div>
-            <div className="text-[10px] tracking-[0.35em] uppercase text-yellow-600 mb-3 font-semibold">Proceso de Emisión</div>
-            <h1 className="font-serif text-[clamp(32px,4vw,42px)] font-light text-black leading-none tracking-tight">
-              Asegure su <em className="italic text-yellow-600">itinerario</em>
-            </h1>
-          </div>
+    <div className="min-h-screen bg-brand-bg px-md pb-16 pt-24 md:px-xl">
+      <div className="mx-auto flex max-w-7xl flex-col gap-12">
 
-          {/* Stepper Minimalista */}
-          <div className="flex items-center gap-4 sm:gap-8 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
-            {PASOS.map((paso, index) => {
-              const completado = paso.id < pasoActual;
-              const activo = paso.id === pasoActual;
-              return (
-                <div key={paso.id} className="flex items-center gap-3">
-                  <div className={`flex flex-col ${activo ? 'opacity-100' : 'opacity-40'}`}>
-                    <span className={`text-[9px] tracking-[0.2em] font-bold uppercase mb-1 ${activo ? 'text-yellow-600' : 'text-gray-400'}`}>Paso 0{paso.id}</span>
-                    <span className={`text-sm font-serif ${activo ? 'text-black' : 'text-gray-500'}`}>{paso.titulo}</span>
-                  </div>
-                  {index < PASOS.length - 1 && <div className="w-8 h-px bg-gray-300 ml-2"></div>}
-                </div>
-              );
-            })}
-          </div>
+        {/* ENCABEZADO */}
+        <div className="border-b border-brand-border pb-8">
+          <div className="mb-3 text-ui font-semibold text-brand-goldDark">Proceso de Emisión</div>
+          <h1 className="font-serif text-h1 font-light leading-none tracking-tight text-brand-dark">
+            Asegure su <em className="italic text-brand-gold">itinerario</em>
+          </h1>
+        </div>
+
+        {/* STEPPER: fijo durante el scroll para que el usuario siempre ubique en qué paso está */}
+        <div className="sticky top-24 z-30 border-b border-brand-border bg-brand-bg/95 py-4 backdrop-blur-sm">
+          <StepIndicator steps={PASOS} currentStep={pasoActual} />
         </div>
 
         {/* LAYOUT PRINCIPAL: FORMULARIO + RECIBO */}
-        <div className="flex flex-col lg:flex-row gap-12 items-start">
-          
+        <div className="flex flex-col items-start gap-12 lg:flex-row">
+
           {/* Lado Izquierdo: Formularios Dinámicos */}
-          <div className="w-full lg:w-2/3 min-h-[400px]">
+          <div className="min-h-[400px] w-full lg:w-2/3">
             {pasoActual === 1 && <PasoSuite />}
-            {pasoActual === 2 && <PasoPasajeros />}
+            {pasoActual === 2 && (
+              <PasoPasajeros ref={pasajerosRef} onValidityChange={setManifiestoValido} />
+            )}
             {pasoActual === 3 && <PasoExtras />}
             {pasoActual === 4 && <PasoPago />}
           </div>
 
           {/* Lado Derecho: Recibo / Resumen Financiero (Sticky) */}
-          <div className="w-full lg:w-1/3 sticky top-24">
-            <div className="bg-white p-8 rounded-none border border-gray-200 shadow-sm relative">
+          {/* top mayor que el del stepper (top-24) para que no se solapen al fijarse ambos */}
+          <div className="sticky top-[168px] flex w-full flex-col lg:w-1/3">
+            <div className="relative border border-brand-border bg-white p-8 shadow-soft">
               {/* Decoración superior tipo ticket */}
-              <div className="absolute top-0 left-0 w-full h-1 bg-blue-950"></div>
-              
-              <h3 className="font-serif text-2xl text-black mb-6">Detalle Operativo</h3>
-              
-              <div className="mb-8 space-y-4 text-sm text-gray-600 border-b border-gray-100 pb-8">
-                <div className="flex justify-between items-center"><span className="text-[10px] tracking-[0.2em] uppercase font-bold text-gray-400">Vuelo</span><span className="font-serif text-lg text-black">{vuelo.numero_vuelo}</span></div>
-                <div className="flex justify-between items-center"><span className="text-[10px] tracking-[0.2em] uppercase font-bold text-gray-400">Ruta</span><span className="font-medium">{vuelo.origen_iata} — {vuelo.destino_iata}</span></div>
-                <div className="flex justify-between items-center"><span className="text-[10px] tracking-[0.2em] uppercase font-bold text-gray-400">Salida</span><span className="font-medium">{new Date(vuelo.fecha_salida).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric'})}</span></div>
+              <div className="absolute left-0 top-0 h-1 w-full bg-brand-dark" />
+
+              <h3 className="mb-6 font-serif text-h2 text-brand-dark">Detalle Operativo</h3>
+
+              <div className="mb-8 space-y-4 border-b border-brand-border pb-8 text-small text-brand-dark/60">
+                <div className="flex items-center justify-between">
+                  <span className="text-ui font-bold text-brand-dark/65">Vuelo</span>
+                  <span className="font-serif text-lg text-brand-dark">{vuelo.numero_vuelo}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-ui font-bold text-brand-dark/65">Ruta</span>
+                  <span className="font-medium">{vuelo.origen_iata} — {vuelo.destino_iata}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-ui font-bold text-brand-dark/65">Salida</span>
+                  <span className="font-medium">
+                    {new Date(vuelo.fecha_salida).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </span>
+                </div>
               </div>
 
               {/* Cálculos Dinámicos */}
-              <div className="space-y-4 mb-8">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Tarifa Base</span>
-                  <span className="font-medium text-black">${Number(vuelo.tarifa_base).toLocaleString()}</span>
-                </div>
+              <div className="mb-8 space-y-4">
+                <SummaryRow label="Tarifa Base" value={`$${Number(vuelo.tarifa_base).toLocaleString()}`} />
                 {suite && (
-                  <div className="flex justify-between text-sm text-yellow-700">
+                  <div className="flex justify-between text-small text-brand-gold">
                     <span>Suite {suite.codigo}</span>
                     <span>+${Number(suite.precio_extra).toLocaleString()}</span>
                   </div>
                 )}
-                
-                <div className="flex justify-between items-end mt-4 pt-6 border-t border-gray-100">
-                  <span className="text-[10px] tracking-[0.2em] uppercase font-bold text-gray-400">Subtotal Estimado</span>
-                  <span className="font-light text-3xl text-black">${subtotal().toLocaleString()} <span className="text-[10px] text-gray-500 font-sans tracking-normal">USD</span></span>
-                </div>
+
+                <SummaryRow
+                  className="mt-4"
+                  label="Subtotal Estimado"
+                  value={<>${subtotal().toLocaleString()} <span className="font-sans text-small tracking-normal text-brand-dark/65">USD</span></>}
+                  emphasis
+                />
               </div>
 
               {/* Controles de Navegación */}
               {pasoActual < PASOS.length && (
-                <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-100">
-                  {pasoActual > 1 && (
-                    <button onClick={retrocederPaso} className="w-full sm:w-1/3 py-4 text-[10px] tracking-[0.2em] uppercase font-bold text-gray-500 hover:text-black border border-gray-200 transition-colors">
-                      Atrás
-                    </button>
-                  )}
-                  <button 
-                    onClick={avanzarPaso} 
-                    disabled={!puedeAvanzar()}
-                    className={`flex-1 py-4 text-[10px] tracking-[0.2em] uppercase font-bold transition-all ${
-                      puedeAvanzar() ? 'bg-blue-950 text-white hover:bg-blue-900 shadow-md' : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    }`}
-                  >
-                    Continuar →
-                  </button>
-                </div>
+                <StepNav
+                  totalSteps={PASOS.length}
+                  currentStep={pasoActual}
+                  onNext={avanzarPaso}
+                  onPrev={retrocederPaso}
+                  canNext={puedeAvanzar()}
+                />
               )}
             </div>
           </div>

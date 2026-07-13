@@ -4,6 +4,12 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
+import PageHeader from '@/components/ui/PageHeader';
+import FormField from '@/components/ui/FormField';
+import LoadingState from '@/components/ui/LoadingState';
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import PlaneIcon from '@/components/icons/PlaneIcon';
 
 export default function AdminVuelos() {
   const { rol, loading: authLoading } = useAuth();
@@ -81,7 +87,6 @@ export default function AdminVuelos() {
         tarifa_base: vueloReal.tarifa_base
       });
       setVueloEditando(vueloId);
-      // Hacer scroll suave hacia arriba para editar
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -91,155 +96,174 @@ export default function AdminVuelos() {
     setVueloEditando(null);
   };
 
-  // Funciones de formateo elegante para el listado
   const formatearHora = (isoString) => new Date(isoString).toLocaleTimeString('es-ES', { hour: '2-digit', minute:'2-digit' });
   const formatearFecha = (isoString) => new Date(isoString).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA]">
-        <p className="text-[10px] tracking-[0.3em] uppercase text-gray-400 font-bold animate-pulse">Verificando credenciales de acceso...</p>
-      </div>
-    );
+    return <LoadingState message="Verificando credenciales de acceso..." />;
   }
   
   if (rol !== 1) return null;
 
   return (
-    <main className="min-h-screen bg-[#FAFAFA] pt-24 pb-16 px-6 md:px-12 lg:px-24">
+    <main className="min-h-screen bg-brand-bg pt-24 pb-16 px-md md:px-xl">
       <div className="max-w-6xl mx-auto">
-        
-        {/* HEADER DEL PANEL */}
-        <header className="mb-12">
-          <div className="text-[10px] tracking-[0.35em] uppercase text-yellow-600 mb-3 font-semibold">Panel de Control</div>
-          <h1 className="font-serif text-[clamp(32px,5vw,48px)] font-light text-black leading-none tracking-tight">
-            Gestión de <em className="italic text-yellow-600">Flota</em>
-          </h1>
-        </header>
+
+        <PageHeader
+          badge="Panel de Control"
+          title="Gestión de Flota"
+          titleEmphasis="Flota"
+        />
 
         {/* ÁREA DE FORMULARIO */}
-        <div className="bg-white p-8 md:p-12 rounded-2xl shadow-sm border border-gray-100 mb-16 relative overflow-hidden">
-          {/* Acento visual superior */}
-          <div className={`absolute top-0 left-0 w-full h-1 ${vueloEditando ? 'bg-yellow-500' : 'bg-blue-950'}`}></div>
-          
-          <h2 className="font-serif text-2xl text-black mb-8 border-b border-gray-100 pb-4">
+        <Card padding="none" className="p-8 md:p-12 mb-16 relative overflow-hidden">
+          <div className={`absolute top-0 left-0 w-full h-1 ${vueloEditando ? 'bg-brand-gold' : 'bg-brand-dark'}`}></div>
+
+          <h2 className="font-serif text-h2 text-brand-dark mb-8 border-b border-brand-border pb-4">
             {vueloEditando ? 'Editar itinerario existente' : 'Programar nuevo itinerario'}
           </h2>
-          
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
-            
-            <div className="relative group">
-              <label className="block text-[9px] tracking-[0.2em] uppercase text-gray-400 font-bold mb-2 group-focus-within:text-yellow-600 transition-colors">Origen</label>
-              <select required value={formData.origen_id} onChange={(e) => setFormData({ ...formData, origen_id: e.target.value })} className="w-full bg-transparent border-b border-gray-300 pb-2 text-black text-[14px] outline-none focus:border-yellow-600 transition-colors cursor-pointer">
-                <option value="">Seleccione aeropuerto...</option>
-                {aeropuertos.map(a => <option key={a.id} value={a.id}>{a.codigo_iata} - {a.nombre}</option>)}
-              </select>
-            </div>
-            
-            <div className="relative group">
-              <label className="block text-[9px] tracking-[0.2em] uppercase text-gray-400 font-bold mb-2 group-focus-within:text-yellow-600 transition-colors">Destino</label>
-              <select required value={formData.destino_id} onChange={(e) => setFormData({ ...formData, destino_id: e.target.value })} className="w-full bg-transparent border-b border-gray-300 pb-2 text-black text-[14px] outline-none focus:border-yellow-600 transition-colors cursor-pointer">
-                <option value="">Seleccione aeropuerto...</option>
-                {aeropuertos.map(a => <option key={a.id} value={a.id}>{a.codigo_iata} - {a.nombre}</option>)}
-              </select>
-            </div>
-            
-            <div className="relative group">
-              <label className="block text-[9px] tracking-[0.2em] uppercase text-gray-400 font-bold mb-2 group-focus-within:text-yellow-600 transition-colors">Aeronave Asignada</label>
-              <select required value={formData.aeronave_id} onChange={(e) => setFormData({ ...formData, aeronave_id: e.target.value })} className="w-full bg-transparent border-b border-gray-300 pb-2 text-black text-[14px] outline-none focus:border-yellow-600 transition-colors cursor-pointer">
-                <option value="">Seleccione equipo...</option>
-                {aeronaves.map(a => <option key={a.id} value={a.id}>{a.matricula} ({a.modelos_aeronave.modelo})</option>)}
-              </select>
-            </div>
-            
-            <div className="relative group">
-              <label className="block text-[9px] tracking-[0.2em] uppercase text-gray-400 font-bold mb-2 group-focus-within:text-yellow-600 transition-colors">Fecha y Hora de Salida</label>
-              <input type="datetime-local" required value={formData.fecha_salida} onChange={(e) => setFormData({ ...formData, fecha_salida: e.target.value })} className="w-full bg-transparent border-b border-gray-300 pb-2 text-black text-[14px] outline-none focus:border-yellow-600 transition-colors cursor-pointer" />
-            </div>
-            
-            <div className="relative group">
-              <label className="block text-[9px] tracking-[0.2em] uppercase text-gray-400 font-bold mb-2 group-focus-within:text-yellow-600 transition-colors">Duración Estimada (Minutos)</label>
-              <input type="number" required value={formData.duracion_minutos} onChange={(e) => setFormData({ ...formData, duracion_minutos: e.target.value })} className="w-full bg-transparent border-b border-gray-300 pb-2 text-black text-[14px] outline-none focus:border-yellow-600 transition-colors" placeholder="Ej. 120" />
-            </div>
-            
-            <div className="relative group">
-              <label className="block text-[9px] tracking-[0.2em] uppercase text-gray-400 font-bold mb-2 group-focus-within:text-yellow-600 transition-colors">Tarifa Base (USD)</label>
-              <input type="number" required value={formData.tarifa_base} onChange={(e) => setFormData({ ...formData, tarifa_base: e.target.value })} className="w-full bg-transparent border-b border-gray-300 pb-2 text-black text-[14px] outline-none focus:border-yellow-600 transition-colors" placeholder="0.00" />
-            </div>
 
-            <div className="md:col-span-2 lg:col-span-3 flex justify-end items-center gap-6 mt-4 pt-4 border-t border-gray-50">
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
+
+            <FormField
+              label="Origen"
+              name="origen"
+              required
+              value={formData.origen_id}
+              onChange={(e) => setFormData({ ...formData, origen_id: e.target.value })}
+              placeholder="Seleccione aeropuerto..."
+              options={aeropuertos.map(a => ({ value: a.id, label: `${a.codigo_iata} - ${a.nombre}` }))}
+            />
+
+            <FormField
+              label="Destino"
+              name="destino"
+              required
+              value={formData.destino_id}
+              onChange={(e) => setFormData({ ...formData, destino_id: e.target.value })}
+              placeholder="Seleccione aeropuerto..."
+              options={aeropuertos.map(a => ({ value: a.id, label: `${a.codigo_iata} - ${a.nombre}` }))}
+            />
+
+            <FormField
+              label="Aeronave Asignada"
+              name="aeronave"
+              required
+              value={formData.aeronave_id}
+              onChange={(e) => setFormData({ ...formData, aeronave_id: e.target.value })}
+              placeholder="Seleccione equipo..."
+              options={aeronaves.map(a => ({ value: a.id, label: `${a.matricula} (${a.modelos_aeronave.modelo})` }))}
+            />
+
+            <FormField
+              label="Fecha y Hora de Salida"
+              name="fecha_salida"
+              type="datetime-local"
+              required
+              value={formData.fecha_salida}
+              onChange={(e) => setFormData({ ...formData, fecha_salida: e.target.value })}
+            />
+            
+            <FormField
+              label="Duración Estimada (Minutos)"
+              name="duracion"
+              type="number"
+              required
+              value={formData.duracion_minutos}
+              onChange={(e) => setFormData({ ...formData, duracion_minutos: e.target.value })}
+              placeholder="Ej. 120"
+            />
+            
+            <FormField
+              label="Tarifa Base (USD)"
+              name="tarifa"
+              type="number"
+              required
+              value={formData.tarifa_base}
+              onChange={(e) => setFormData({ ...formData, tarifa_base: e.target.value })}
+              placeholder="0.00"
+            />
+
+            <div className="md:col-span-2 lg:col-span-3 flex justify-end items-center gap-6 mt-4 pt-4 border-t border-brand-border">
               {vueloEditando && (
-                <button type="button" onClick={cancelarEdicion} className="text-[10px] tracking-[0.2em] uppercase font-bold text-gray-400 hover:text-black transition-colors">
+                <Button type="button" variant="ghost" onClick={cancelarEdicion}>
                   Cancelar Edición
-                </button>
+                </Button>
               )}
-              <button type="submit" className={`text-[11px] tracking-[0.2em] uppercase font-bold text-white px-8 py-4 rounded-none transition-colors ${vueloEditando ? 'bg-yellow-600 hover:bg-yellow-500' : 'bg-blue-950 hover:bg-blue-900'}`}>
+              <Button type="submit" variant="primary">
                 {vueloEditando ? 'Actualizar Itinerario' : 'Registrar Itinerario'}
-              </button>
+              </Button>
             </div>
           </form>
-        </div>
+        </Card>
 
         {/* LISTADO DE VUELOS PROGRAMADOS */}
         <div className="space-y-6">
-          <h3 className="font-serif text-2xl text-black mb-6">Itinerarios Activos</h3>
-          
+          <h3 className="font-serif text-h2 text-brand-dark mb-6">Itinerarios Activos</h3>
+
           <div className="flex flex-col gap-4">
             {vuelos.map((vuelo) => (
-              <div key={vuelo.vuelo_id} className="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow p-6 flex flex-col lg:flex-row items-center gap-6">
-                
+              <Card key={vuelo.vuelo_id} padding="none" hoverable className="p-6 flex flex-col lg:flex-row items-center gap-6">
+
                 {/* ID del Vuelo */}
-                <div className="w-full lg:w-32 flex flex-col text-center lg:text-left border-b lg:border-b-0 lg:border-r border-gray-100 pb-4 lg:pb-0 pr-0 lg:pr-6">
-                  <span className="text-[9px] tracking-[0.2em] uppercase text-gray-400 mb-1 font-bold">Localizador</span>
-                  <span className="font-serif text-xl text-black">{vuelo.numero_vuelo}</span>
+                <div className="w-full lg:w-32 flex flex-col text-center lg:text-left border-b lg:border-b-0 lg:border-r border-brand-border pb-4 lg:pb-0 pr-0 lg:pr-6">
+                  <span className="text-ui uppercase text-brand-dark/65 mb-1 font-bold">Localizador</span>
+                  <span className="font-serif text-xl text-brand-dark">{vuelo.numero_vuelo}</span>
                 </div>
 
                 {/* Ruta y Horario */}
                 <div className="w-full lg:flex-1 flex items-center justify-between gap-4">
                   <div className="text-center lg:text-right flex-1">
-                    <span className="block text-2xl font-light text-black mb-1">{formatearHora(vuelo.fecha_salida)}</span>
-                    <span className="block text-sm font-bold text-gray-800">{vuelo.origen_iata}</span>
-                    <span className="block text-xs text-gray-400">{formatearFecha(vuelo.fecha_salida)}</span>
+                    <span className="block text-2xl font-light text-brand-dark mb-1">{formatearHora(vuelo.fecha_salida)}</span>
+                    <span className="block text-sm font-bold text-brand-dark">{vuelo.origen_iata}</span>
+                    <span className="block text-xs text-brand-dark/65">{formatearFecha(vuelo.fecha_salida)}</span>
                   </div>
 
                   <div className="flex flex-col items-center px-2 flex-1">
-                    <span className="text-[9px] tracking-widest text-yellow-600 uppercase mb-2 text-center w-full whitespace-nowrap font-bold">
+                    <span className="text-ui text-brand-goldDark uppercase mb-2 text-center w-full whitespace-nowrap font-bold">
                       {vuelo.estado}
                     </span>
-                    <div className="w-full h-px bg-gray-200 relative flex items-center justify-center">
-                      <span className="absolute bg-white px-2 text-gray-400 text-sm">✈️</span>
+                    <div className="w-full h-px bg-brand-border relative flex items-center justify-center">
+                      <span className="absolute bg-white px-2 text-brand-dark/65">
+                        <PlaneIcon className="w-4 h-4" color="currentColor" />
+                      </span>
                     </div>
                   </div>
 
                   <div className="text-center lg:text-left flex-1">
-                    <span className="block text-2xl font-light text-black mb-1">{formatearHora(vuelo.fecha_llegada)}</span>
-                    <span className="block text-sm font-bold text-gray-800">{vuelo.destino_iata}</span>
-                    <span className="block text-xs text-gray-400">{formatearFecha(vuelo.fecha_llegada)}</span>
+                    <span className="block text-2xl font-light text-brand-dark mb-1">{formatearHora(vuelo.fecha_llegada)}</span>
+                    <span className="block text-sm font-bold text-brand-dark">{vuelo.destino_iata}</span>
+                    <span className="block text-xs text-brand-dark/65">{formatearFecha(vuelo.fecha_llegada)}</span>
                   </div>
                 </div>
 
                 {/* Precio y Controles */}
-                <div className="w-full lg:w-48 flex flex-row lg:flex-col items-center justify-between lg:justify-center lg:items-end border-t lg:border-t-0 lg:border-l border-gray-100 pt-4 lg:pt-0 pl-0 lg:pl-6 gap-4">
+                <div className="w-full lg:w-48 flex flex-row lg:flex-col items-center justify-between lg:justify-center lg:items-end border-t lg:border-t-0 lg:border-l border-brand-border pt-4 lg:pt-0 pl-0 lg:pl-6 gap-4">
                   <div className="text-left lg:text-right">
-                    <span className="block text-[9px] tracking-[0.2em] uppercase text-gray-400 mb-1">Tarifa</span>
-                    <span className="text-xl font-light text-black">${Number(vuelo.tarifa_base).toLocaleString()}</span>
+                    <span className="block text-ui uppercase text-brand-dark/65 mb-1">Tarifa</span>
+                    <span className="text-xl font-light text-brand-dark">${Number(vuelo.tarifa_base).toLocaleString()}</span>
                   </div>
-                  
+
                   <div className="flex gap-4">
-                    <button onClick={() => handleEdit(vuelo.vuelo_id)} className="text-[10px] tracking-[0.1em] uppercase font-bold text-blue-600 hover:text-blue-800 transition-colors">
+                    <Button size="sm" variant="secondary" onClick={() => handleEdit(vuelo.vuelo_id)}>
                       Editar
-                    </button>
-                    <button onClick={() => handleDelete(vuelo.vuelo_id)} className="text-[10px] tracking-[0.1em] uppercase font-bold text-red-500 hover:text-red-700 transition-colors">
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleDelete(vuelo.vuelo_id)}
+                      className="text-brand-error border-brand-error/40 hover:bg-brand-error/10"
+                    >
                       Eliminar
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
-              </div>
+              </Card>
             ))}
-            
+
             {vuelos.length === 0 && (
-              <div className="text-center py-12 text-gray-400 text-sm font-medium tracking-wide">
+              <div className="text-center py-12 text-brand-dark/65 text-small font-medium tracking-wide">
                 No hay itinerarios programados en la base de datos.
               </div>
             )}

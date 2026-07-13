@@ -1,47 +1,122 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafaf9;
-  --foreground: #171717;
+  /* Paleta Unificada */
+  --color-gold: #ca8a04;
+  --color-gold-dark: #854d0e;
+  --color-gold-light: #fef3c7;
+  --color-dark: #1c1917;
+  --color-bg: #fafaf9;
+  --color-error: #dc2626;
+  --color-border: #e7e5e4;
 }
 
+/*
+ * Tokens de tailwind.config.js portados aquí como variables nativas de
+ * Tailwind v4 (namespaces --color-*, --spacing-*, --text-*, --shadow-*).
+ * Cargar el config JS legado hace que su capa de compatibilidad resuelva
+ * el escalón de ancho máximo a partir del mismo namespace que la escala de
+ * espaciado, así que nombres de spacing compartidos con la escala de
+ * tamaños (xl, 2xl) pisan los valores por defecto de ancho máximo en todo
+ * el sitio. Definir los valores aquí, con sus namespaces propios, evita
+ * esa colisión.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-/* 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-} */
+  /*
+   * Tipografía: --font-merriweather/--font-montserrat vienen de next/font
+   * (aplicadas como className en <body> en layout.js), así que el nombre
+   * real de la fuente solo existe en tiempo de ejecución. `inline` hace que
+   * Tailwind resuelva estas variables dinámicamente en vez de fijar su
+   * valor al compilar, igual que ya se hace con los colores de marca.
+   */
+  --font-sans: var(--font-montserrat), Arial, sans-serif;
+  --font-serif: var(--font-merriweather), Georgia, serif;
 
-/* .merriweather-<uniquifier> {
-  font-family: "Merriweather", serif;
-  font-optical-sizing: auto;
-  font-weight: <weight>;
-  font-style: normal;
-  font-variation-settings:
-    "wdth" 100;
-} */
+  /* Colores de marca */
+  --color-brand-gold: var(--color-gold);
+  --color-brand-goldDark: var(--color-gold-dark);
+  --color-brand-goldLight: var(--color-gold-light);
+  --color-brand-dark: var(--color-dark);
+  --color-brand-bg: var(--color-bg);
+  --color-brand-error: var(--color-error);
+  --color-brand-border: var(--color-border);
+
+  /* Escala de espaciado */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 32px;
+  --spacing-xl: 64px;
+  --spacing-2xl: 128px;
+
+  /* Jerarquía tipográfica */
+  --text-display: 48px;
+  --text-display--line-height: 1.1;
+  --text-h1: 32px;
+  --text-h1--line-height: 1.2;
+  --text-h2: 24px;
+  --text-h2--line-height: 1.3;
+  --text-body: 16px;
+  --text-body--line-height: 1.5;
+  --text-small: 14px;
+  --text-small--line-height: 1.4;
+  --text-ui: 10px;
+  --text-ui--line-height: 1;
+  --text-ui--letter-spacing: 0.25em;
+
+  /* Elevación */
+  --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  --shadow-elevated: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-dark);
 }
 
+/* Estilos unificados para elementos de formulario */
 select option {
-  @apply text-sm font-sans text-gray-700 bg-white;
+  @apply text-sm font-sans text-brand-dark bg-white;
 }
 
 select option:disabled {
-  @apply text-gray-400 italic;
+  @apply text-brand-dark/40 italic;
 }
 
 select option:hover {
-  @apply bg-yellow-100 text-yellow-700;
+  @apply bg-brand-goldLight text-brand-goldDark;
+}
+
+/*
+ * Edge/IE dibujan su propio ícono nativo de "mostrar contraseña" (::-ms-reveal)
+ * encima de nuestro botón custom de FormField, dando la impresión de que hay
+ * dos ojos superpuestos. Lo ocultamos porque ya tenemos el toggle propio.
+ */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+/*
+ * Las utilidades de ancho máximo comparten nombres (sm, md, lg, xl, 2xl)
+ * con la escala de espaciado de arriba, y Tailwind prioriza la escala de
+ * espaciado cuando ambas definen el mismo nombre. Estas reglas (fuera de
+ * cualquier capa de Tailwind, así que ganan en la cascada) restauran los
+ * anchos originales para las utilidades de ancho máximo que ya se usan
+ * en el sitio para limitar el ancho de contenido.
+ */
+.max-w-sm {
+  max-width: 24rem;
+}
+.max-w-md {
+  max-width: 28rem;
+}
+.max-w-lg {
+  max-width: 32rem;
+}
+.max-w-xl {
+  max-width: 36rem;
+}
+.max-w-2xl {
+  max-width: 42rem;
 }
