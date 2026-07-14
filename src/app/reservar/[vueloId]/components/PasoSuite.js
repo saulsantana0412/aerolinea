@@ -78,6 +78,7 @@ export default function PasoSuite() {
                 isSelected={isSelected}
                 disabled={isOccupied}
                 onClick={() => handleSeleccionar(suite)}
+                aria-label={`Suite ${suite.codigo}, ${suite.tipo_suite}, ${isOccupied ? 'ocupada' : isSelected ? 'seleccionada' : 'disponible'}`}
                 style={{ gridColumn: `${suite.posicion_y}`, gridRow: `${suite.posicion_x} / span ${suite.alto_ui}` }}
               >
                 <span className="mb-1 font-serif text-2xl">{suite.codigo}</span>

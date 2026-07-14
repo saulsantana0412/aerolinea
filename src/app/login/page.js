@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { supabase } from '@/lib/supabase';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import FormField from '@/components/ui/FormField';
@@ -30,12 +30,27 @@ function traducirErrorAuth(mensaje) {
   return match ? match[1] : 'No se pudo completar la solicitud. Intenta de nuevo.';
 }
 
-export default function Login() {
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Destino al que volver tras autenticarse (p. ej. una reserva a medias).
+  // Solo se aceptan rutas internas para evitar redirecciones abiertas.
+  const nextParam = searchParams.get('next');
+  const nextSeguro = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null;
 
   const [isRegistering, setIsRegistering] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState(null);
+
+  // Modo "recuperar contraseña": reemplaza el formulario por uno de un solo
+  // campo que envía el enlace de restablecimiento de Supabase.
+  const [modoRecuperar, setModoRecuperar] = useState(false);
+  const [emailRecuperar, setEmailRecuperar] = useState('');
+  const [errorRecuperar, setErrorRecuperar] = useState(null);
+  const [enviandoRecuperacion, setEnviandoRecuperacion] = useState(false);
 
   const {
     register,
@@ -50,8 +65,33 @@ export default function Login() {
 
   const toggleMode = () => {
     setIsRegistering((v) => !v);
+    setModoRecuperar(false);
     setAuthError(null);
     reset();
+  };
+
+  const handleRecuperar = async (e) => {
+    e.preventDefault();
+    const email = emailRecuperar.trim();
+    if (!EMAIL_RE.test(email)) {
+      setErrorRecuperar('Ingresa un correo válido.');
+      return;
+    }
+    setErrorRecuperar(null);
+    setEnviandoRecuperacion(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/restablecer`,
+      });
+      if (error) throw error;
+      toast.success('Enlace enviado', { description: 'Revisa tu correo para restablecer la contraseña.' });
+      setModoRecuperar(false);
+      setEmailRecuperar('');
+    } catch (err) {
+      setErrorRecuperar(traducirErrorAuth(err.message));
+    } finally {
+      setEnviandoRecuperacion(false);
+    }
   };
 
   const onSubmit = async (data) => {
@@ -70,7 +110,7 @@ export default function Login() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: data.email, password: data.password });
         if (error) throw error;
-        router.push('/');
+        router.push(nextSeguro || '/');
       }
     } catch (err) {
       setAuthError(traducirErrorAuth(err.message));
@@ -130,15 +170,48 @@ export default function Login() {
         <div className="w-full max-w-md">
           <header className="mb-6">
             <h1 className="mb-2 font-serif text-h1 font-light leading-none text-brand-dark">
-              {isRegistering ? 'Únete a la élite' : 'Bienvenido'}
+              {modoRecuperar ? 'Recuperar acceso' : isRegistering ? 'Únete a la élite' : 'Bienvenido'}
             </h1>
             <p className="min-h-[24px] text-body text-brand-dark/70">
-              {isRegistering
+              {modoRecuperar
+                ? 'Te enviaremos un enlace para restablecer tu contraseña.'
+                : isRegistering
                 ? 'Crea tu perfil para acceder a nuestra colección de suites.'
                 : 'Ingresa tus credenciales para continuar.'}
             </p>
           </header>
 
+          {nextSeguro && !isRegistering && !modoRecuperar && (
+            <div className="mb-6 border border-brand-gold/30 bg-brand-goldLight/30 p-md">
+              <p className="text-small text-brand-goldDark">
+                Inicia sesión para continuar donde lo dejaste.
+              </p>
+            </div>
+          )}
+
+          {modoRecuperar ? (
+            <form onSubmit={handleRecuperar} noValidate className="space-y-5">
+              <FormField
+                label="Correo Electrónico"
+                name="email-recuperacion"
+                type="email"
+                required
+                value={emailRecuperar}
+                onChange={(e) => setEmailRecuperar(e.target.value)}
+                error={errorRecuperar}
+                autoComplete="email"
+              />
+              <Button type="submit" variant="primary" size="lg" fullWidth isLoading={enviandoRecuperacion} loadingText="Enviando enlace...">
+                Enviar enlace de recuperación
+                <ArrowRightIcon className="h-4 w-4" />
+              </Button>
+              <div className="text-center">
+                <Button type="button" variant="ghost" onClick={() => { setModoRecuperar(false); setErrorRecuperar(null); }}>
+                  Volver a iniciar sesión
+                </Button>
+              </div>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
             {authError && (
               <div className="rounded-md border border-brand-error/30 bg-brand-error/10 p-md">
@@ -187,9 +260,13 @@ export default function Login() {
                 <span className="flex w-full items-baseline justify-between">
                   Contraseña
                   {!isRegistering && (
-                    <span className="cursor-pointer text-small font-normal lowercase tracking-normal text-brand-dark/65 transition-colors hover:text-brand-gold">
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); setModoRecuperar(true); setErrorRecuperar(null); }}
+                      className="cursor-pointer text-small font-normal lowercase tracking-normal text-brand-dark/65 transition-colors hover:text-brand-gold"
+                    >
                       ¿Olvidó su contraseña?
-                    </span>
+                    </button>
                   )}
                 </span>
               }
@@ -208,6 +285,7 @@ export default function Login() {
               </Button>
             </div>
           </form>
+          )}
 
           <div className="mt-6 border-t border-brand-border pt-6 text-center">
             <p className="mb-2 text-small text-brand-dark/70">
@@ -220,5 +298,14 @@ export default function Login() {
         </div>
       </div>
     </main>
+  );
+}
+
+// useSearchParams exige un límite de Suspense al prerenderizar la página.
+export default function Login() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-brand-bg text-brand-dark/60">Cargando...</div>}>
+      <LoginContent />
+    </Suspense>
   );
 }

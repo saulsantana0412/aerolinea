@@ -13,8 +13,8 @@ import { formatMoney } from '@/lib/format';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const PORCENTAJE_DEPOSITO = 0.2;
 
-export default function PasoPago() {
-  const { vuelo, suite, pasajeros, extras, subtotal } = useReserva();
+export default function PasoPago({ onEditarManifiesto }) {
+  const { vuelo, suite, pasajeros, extras, subtotal, limpiarReserva } = useReserva();
   const [procesando, setProcesando] = useState(false);
   const [accionActiva, setAccionActiva] = useState(null); // 'pagar' | 'deposito'
   const [reservaExitosa, setReservaExitosa] = useState(null);
@@ -23,6 +23,20 @@ export default function PasoPago() {
 
   const totalFinal = subtotal() * 1.18; // ITBIS
   const montoDeposito = totalFinal * PORCENTAJE_DEPOSITO;
+
+  // Revalida que la suite siga libre justo antes de crear la reserva: la
+  // disponibilidad se leyó al entrar al paso 1 y otro cliente pudo haberla
+  // tomado mientras se llenaba el manifiesto.
+  const suiteSigueDisponible = async () => {
+    const { data, error } = await supabase
+      .from('v_disponibilidad_suites')
+      .select('estado')
+      .eq('vuelo_id', vuelo.vuelo_id)
+      .eq('suite_id', suite.suite_id)
+      .single();
+    if (error) throw error;
+    return data?.estado !== 'Ocupada';
+  };
 
   // Crea la reserva y todas sus filas relacionadas (suite, pasajeros, boletos,
   // extras). Se reutiliza tanto para la emisión completa como para la reserva
@@ -88,6 +102,11 @@ export default function PasoPago() {
     setProcesando(true);
     setAccionActiva('pagar');
     try {
+      if (!(await suiteSigueDisponible())) {
+        toast.error('La suite ya no está disponible', { description: 'Otro pasajero la reservó hace un momento. Elija otro habitáculo.' });
+        return;
+      }
+
       // Simula el tiempo de autorización con el banco (sitio de demostración).
       await sleep(1800);
 
@@ -98,6 +117,7 @@ export default function PasoPago() {
         .insert([{ reserva_id: reserva.id, monto: totalFinal, metodo: 'Tarjeta Premium', estado: 'Completado' }]);
       if (errPago) throw errPago;
 
+      limpiarReserva();
       toast.success('Emisión confirmada', { description: `Localizador: ${reserva.codigo_pnr}` });
       setConfirmacionPendiente(false);
       setReservaExitosa(reserva.codigo_pnr);
@@ -113,6 +133,11 @@ export default function PasoPago() {
     setProcesando(true);
     setAccionActiva('deposito');
     try {
+      if (!(await suiteSigueDisponible())) {
+        toast.error('La suite ya no está disponible', { description: 'Otro pasajero la reservó hace un momento. Elija otro habitáculo.' });
+        return;
+      }
+
       await sleep(1800);
 
       const reserva = await crearReserva('Pendiente');
@@ -122,6 +147,7 @@ export default function PasoPago() {
         .insert([{ reserva_id: reserva.id, monto: montoDeposito, metodo: 'Tarjeta Premium', estado: 'Completado' }]);
       if (errPago) throw errPago;
 
+      limpiarReserva();
       toast.success('Reserva confirmada con depósito', { description: `Localizador: ${reserva.codigo_pnr}` });
       setConfirmacionPendiente(true);
       setReservaExitosa(reserva.codigo_pnr);
@@ -171,12 +197,36 @@ export default function PasoPago() {
 
   return (
     <div className="border border-brand-border bg-white p-8 md:p-xl">
-      <h2 className="mb-10 font-serif text-h1 text-brand-dark">Revisión de Cargos</h2>
+      <h2 className="mb-10 font-serif text-h1 text-brand-dark">Revisión Final</h2>
+
+      {/* Manifiesto de solo lectura: última oportunidad de detectar un error
+          de identidad antes de emitir los boletos */}
+      <div className="mb-10 border border-brand-border bg-brand-bg p-6 md:p-8">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-ui font-bold uppercase text-brand-goldDark">Manifiesto de Viaje</h3>
+          {onEditarManifiesto && (
+            <Button type="button" variant="ghost" size="sm" onClick={onEditarManifiesto}>
+              Editar manifiesto
+            </Button>
+          )}
+        </div>
+        <ul className="space-y-3">
+          {pasajeros.map((p, i) => (
+            <li key={`${p.pasaporte}-${i}`} className="flex flex-col justify-between gap-1 border-b border-brand-border pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center">
+              <span className="font-serif text-body text-brand-dark">
+                {i + 1}. {p.nombres} {p.apellidos}
+                {i === 0 && <span className="ml-2 text-ui uppercase text-brand-dark/50">Titular</span>}
+              </span>
+              <span className="font-sans text-small tracking-widest text-brand-dark/65">{p.pasaporte}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div className="mb-10 space-y-6 text-body">
         <div className="flex justify-between border-b border-brand-border pb-4">
           <span className="text-brand-dark/60">Tarifa de Flota (x{pasajeros.length})</span>
-          <span className="font-medium text-brand-dark">${formatMoney(vuelo.tarifa_base)}</span>
+          <span className="font-medium text-brand-dark">${formatMoney(Number(vuelo.tarifa_base) * pasajeros.length)}</span>
         </div>
         <div className="flex justify-between border-b border-brand-border pb-4">
           <span className="text-brand-dark/60">Upgrade de Habitáculo ({suite.codigo})</span>

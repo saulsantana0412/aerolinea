@@ -25,15 +25,19 @@ export default function DetalleItinerario() {
 
   const [reserva, setReserva] = useState(null);
   const [boletos, setBoletos] = useState([]);
+  const [pagado, setPagado] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const [mostrarPago, setMostrarPago] = useState(false);
   const [procesandoPago, setProcesandoPago] = useState(false);
   const [datosPagoValidos, setDatosPagoValidos] = useState(false);
 
+  const [confirmandoCancelacion, setConfirmandoCancelacion] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
+
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login');
+      router.push(`/login?next=/mis-viajes/${pnr}`);
       return;
     }
 
@@ -59,6 +63,17 @@ export default function DetalleItinerario() {
             total: data[0].total_reserva
           });
           setBoletos(data);
+
+          // Pagos ya registrados (p. ej. el depósito de una reserva
+          // pendiente): el saldo a cobrar debe descontarlos.
+          const { data: pagos } = await supabase
+            .from('pagos')
+            .select('monto, estado')
+            .eq('reserva_id', data[0].reserva_id);
+          const totalPagado = (pagos || [])
+            .filter((p) => p.estado === 'Completado')
+            .reduce((acc, p) => acc + Number(p.monto), 0);
+          setPagado(totalPagado);
         } else {
           setReserva(null);
         }
@@ -72,6 +87,9 @@ export default function DetalleItinerario() {
     if (user && pnr) fetchDetalles();
   }, [user, authLoading, pnr, router]);
 
+  // Saldo real por cobrar: el total menos lo ya pagado (p. ej. un depósito).
+  const saldoPendiente = reserva ? Math.max(Number(reserva.total) - pagado, 0) : 0;
+
   const handleProcesarTransaccion = async () => {
     setProcesandoPago(true);
     try {
@@ -79,13 +97,31 @@ export default function DetalleItinerario() {
       await sleep(1800);
       const { error: errUpdate } = await supabase.from('reservas').update({ estado: 'Pagada' }).eq('id', reserva.id);
       if (errUpdate) throw errUpdate;
-      const { error: errPago } = await supabase.from('pagos').insert([{ reserva_id: reserva.id, monto: reserva.total, metodo: 'Tarjeta Premium', estado: 'Completado' }]);
+      const { error: errPago } = await supabase.from('pagos').insert([{ reserva_id: reserva.id, monto: saldoPendiente, metodo: 'Tarjeta Premium', estado: 'Completado' }]);
       if (errPago) throw errPago;
       toast.success('Pago procesado con éxito');
       window.location.reload();
     } catch (error) {
       toast.error('Error en el pago seguro', { description: 'Contacte a su asesor si el problema persiste.' });
       setProcesandoPago(false);
+    }
+  };
+
+  const handleCancelar = async () => {
+    setCancelando(true);
+    try {
+      const { error } = await supabase.from('reservas').update({ estado: 'Cancelada' }).eq('id', reserva.id);
+      if (error) throw error;
+      toast.success('Reserva cancelada', {
+        description: pagado > 0
+          ? `Reembolso simulado de $${pagado.toLocaleString(undefined, { minimumFractionDigits: 2 })} emitido a su método de pago.`
+          : undefined,
+      });
+      window.location.reload();
+    } catch (error) {
+      toast.error('No se pudo cancelar la reserva', { description: 'Intente de nuevo en unos segundos.' });
+      setCancelando(false);
+      setConfirmandoCancelacion(false);
     }
   };
 
@@ -116,13 +152,20 @@ export default function DetalleItinerario() {
           <Card padding="none" className="p-8 md:p-12">
             <h2 className="font-serif text-h2 text-brand-dark mb-2">Liquidación de Saldo</h2>
             <p className="text-brand-dark/60 text-small mb-10">Localizador PNR: <span className="font-bold text-brand-dark">{reserva.codigo_pnr}</span></p>
-            {/* Resumen Finanzas */}
+            {/* Resumen Finanzas: descuenta lo ya pagado (depósito) */}
             <div className="bg-brand-bg p-8 border border-brand-border mb-10 space-y-3">
               <SummaryRow label="Subtotal Operativo" value={`$${(Number(reserva.total) / 1.18).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
               <SummaryRow label="Impuestos (18%)" value={`$${(Number(reserva.total) - (Number(reserva.total) / 1.18)).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+              <SummaryRow label="Total de la Reserva" value={`$${Number(reserva.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+              {pagado > 0 && (
+                <SummaryRow
+                  label="Pagado a la fecha (Depósito)"
+                  value={<span className="text-brand-gold">-${pagado.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>}
+                />
+              )}
               <SummaryRow
-                label="Total a Debitar"
-                value={<>${Number(reserva.total).toLocaleString()} <span className="text-sm font-sans">USD</span></>}
+                label="Saldo a Debitar"
+                value={<>${saldoPendiente.toLocaleString(undefined, { minimumFractionDigits: 2 })} <span className="text-sm font-sans">USD</span></>}
                 emphasis
               />
             </div>
@@ -273,11 +316,17 @@ export default function DetalleItinerario() {
               <div className="space-y-4 mb-8">
                 <SummaryRow label="Subtotal" value={`$${(Number(reserva.total) / 1.18).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
                 <SummaryRow label="Impuestos (18%)" value={`$${(Number(reserva.total) - (Number(reserva.total) / 1.18)).toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
+                {isPendiente && pagado > 0 && (
+                  <SummaryRow
+                    label="Pagado a la fecha"
+                    value={<span className="text-brand-gold">-${pagado.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>}
+                  />
+                )}
               </div>
               <div className="bg-brand-bg p-6 border border-brand-border mb-8">
                 <SummaryRow
-                  label={`Total ${isPagada ? 'Pagado' : 'Adeudado'}`}
-                  value={`$${Number(reserva.total).toLocaleString()}`}
+                  label={isPagada ? 'Total Pagado' : isPendiente ? 'Saldo Adeudado' : 'Total'}
+                  value={`$${(isPendiente ? saldoPendiente : Number(reserva.total)).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                   emphasis
                   className="border-t-0 pt-0"
                 />
@@ -285,6 +334,47 @@ export default function DetalleItinerario() {
               <Button variant="secondary" fullWidth disabled={!isPagada || isCancelada} onClick={handleDescargarBoletos}>
                 <DocumentIcon className="w-4 h-4" /> Descargar Boletos PDF
               </Button>
+
+              {/* Cancelación: disponible mientras el vuelo no haya partido */}
+              {(isPendiente || isPagada) && vueloInfo && new Date(vueloInfo.fecha_salida) > new Date() && (
+                <div className="mt-8 border-t border-brand-border pt-6">
+                  {!confirmandoCancelacion ? (
+                    <>
+                      <Button variant="ghost" fullWidth onClick={() => setConfirmandoCancelacion(true)} className="text-brand-error/70 hover:text-brand-error">
+                        Cancelar Reserva
+                      </Button>
+                      <p className="mt-2 text-center text-ui uppercase text-brand-dark/40">
+                        Cancelación flexible hasta la salida
+                      </p>
+                    </>
+                  ) : (
+                    <div className="border border-brand-error/30 bg-brand-error/5 p-6">
+                      <p className="mb-1 text-small font-medium text-brand-dark">¿Cancelar este itinerario?</p>
+                      <p className="mb-5 text-small text-brand-dark/60">
+                        {pagado > 0
+                          ? `Se emitirá un reembolso simulado de $${pagado.toLocaleString(undefined, { minimumFractionDigits: 2 })} a su método de pago.`
+                          : 'La suite quedará liberada de inmediato.'}
+                      </p>
+                      <div className="flex flex-col gap-3 sm:flex-row">
+                        <Button variant="secondary" size="sm" fullWidth onClick={() => setConfirmandoCancelacion(false)} disabled={cancelando}>
+                          Conservar
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          fullWidth
+                          onClick={handleCancelar}
+                          isLoading={cancelando}
+                          loadingText="Cancelando..."
+                          className="bg-brand-error hover:bg-brand-error/80 hover:text-white"
+                        >
+                          Sí, cancelar
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </Card>
           </div>
 

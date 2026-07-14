@@ -77,26 +77,26 @@ export default function HeroSearch() {
       */}
             <div className="bg-white border-y border-brand-gold relative z-20">
                 <form onSubmit={handleBuscar} className="flex flex-col md:flex-row w-full">
-                    {/* Origen */}
+                    {/* Origen: opcional, igual que el buscador de /rutas */}
                     <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
                         <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Origen</div>
-                        <select required value={busqueda.origen} onChange={(e) => setBusqueda({ ...busqueda, origen: e.target.value })} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none">
-                            <option value="" disabled>Seleccione ciudad...</option>
+                        <select value={busqueda.origen} onChange={(e) => setBusqueda({ ...busqueda, origen: e.target.value })} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none">
+                            <option value="">Cualquier ciudad</option>
                             {destinos.map(d => <option key={d.aeropuerto_id} value={d.codigo_iata}>{d.ciudad} · {d.codigo_iata}</option>)}
                         </select>
                     </div>
-                    {/* Destino */}
+                    {/* Destino: opcional */}
                     <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
                         <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Destino</div>
-                        <select required value={busqueda.destino} onChange={(e) => setBusqueda({ ...busqueda, destino: e.target.value })} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none">
-                            <option value="" disabled>Seleccione ciudad...</option>
+                        <select value={busqueda.destino} onChange={(e) => setBusqueda({ ...busqueda, destino: e.target.value })} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none">
+                            <option value="">Cualquier ciudad</option>
                             {destinos.map(d => <option key={d.aeropuerto_id} value={d.codigo_iata}>{d.ciudad} · {d.codigo_iata}</option>)}
                         </select>
                     </div>
-                    {/* Fecha */}
+                    {/* Fecha: no se permiten fechas pasadas */}
                     <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
                         <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Fecha de salida</div>
-                        <input type="date" value={busqueda.fecha} onChange={(e) => setBusqueda({ ...busqueda, fecha: e.target.value })} className="bg-transparent text-brand-dark text-small w-full outline-none" />
+                        <input type="date" min={new Date().toISOString().split('T')[0]} value={busqueda.fecha} onChange={(e) => setBusqueda({ ...busqueda, fecha: e.target.value })} className="bg-transparent text-brand-dark text-small w-full outline-none" />
                     </div>
                     {/* Suite */}
                     <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">

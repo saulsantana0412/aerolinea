@@ -22,23 +22,48 @@ const PASOS = [
   { id: 4, titulo: 'Emisión' }
 ];
 
+// El paso actual también se persiste: junto con el contexto (que guarda
+// suite/pasajeros/extras), una recarga accidental devuelve al usuario
+// exactamente donde estaba. Si no hay suite guardada, ningún paso avanzado
+// es válido y se vuelve al 1.
+function leerPasoGuardado(storageKey) {
+  if (typeof window === 'undefined') return 1;
+  try {
+    const paso = Number(sessionStorage.getItem(`${storageKey}-paso`));
+    if (!(paso >= 1 && paso <= PASOS.length)) return 1;
+    const guardado = JSON.parse(sessionStorage.getItem(storageKey) || '{}');
+    return guardado.suite ? paso : 1;
+  } catch {
+    return 1;
+  }
+}
+
 function AsistenteReserva() {
   const { vueloId } = useParams();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 
-  const [pasoActual, setPasoActual] = useState(1);
+  const { vuelo, setVuelo, suite, numPasajeros, subtotal, storageKey } = useReserva();
+
+  const [pasoActual, setPasoActual] = useState(() => leerPasoGuardado(storageKey));
   const [loading, setLoading] = useState(true);
   const [manifiestoValido, setManifiestoValido] = useState(false);
   const pasajerosRef = useRef(null);
 
-  const { vuelo, setVuelo, suite, subtotal } = useReserva();
-
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login');
+      // Se conserva el destino para volver a este vuelo tras iniciar sesión.
+      router.push(`/login?next=/reservar/${vueloId}`);
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, vueloId]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(`${storageKey}-paso`, String(pasoActual));
+    } catch {
+      // la persistencia del paso es solo una comodidad
+    }
+  }, [storageKey, pasoActual]);
 
   useEffect(() => {
     const fetchVuelo = async () => {
@@ -101,7 +126,7 @@ function AsistenteReserva() {
               <PasoPasajeros ref={pasajerosRef} onValidityChange={setManifiestoValido} />
             )}
             {pasoActual === 3 && <PasoExtras />}
-            {pasoActual === 4 && <PasoPago />}
+            {pasoActual === 4 && <PasoPago onEditarManifiesto={() => setPasoActual(2)} />}
           </div>
 
           {/* Lado Derecho: Recibo / Resumen Financiero (Sticky) */}
@@ -130,9 +155,12 @@ function AsistenteReserva() {
                 </div>
               </div>
 
-              {/* Cálculos Dinámicos */}
+              {/* Cálculos Dinámicos: la tarifa base es por pasajero */}
               <div className="mb-8 space-y-4">
-                <SummaryRow label="Tarifa Base" value={`$${Number(vuelo.tarifa_base).toLocaleString()}`} />
+                <SummaryRow
+                  label={`Tarifa Base (x${numPasajeros()})`}
+                  value={`$${(Number(vuelo.tarifa_base) * numPasajeros()).toLocaleString()}`}
+                />
                 {suite && (
                   <div className="flex justify-between text-small text-brand-gold">
                     <span>Suite {suite.codigo}</span>

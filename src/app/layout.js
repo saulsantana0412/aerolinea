@@ -1,13 +1,17 @@
 // src/app/layout.js
 import './globals.css';
 import Navbar from '@/components/Navbar';
+import SiteFooter from '@/components/SiteFooter';
 import { AuthProvider } from '@/context/AuthContext';
 import { Merriweather, Montserrat } from "next/font/google"
 import { Toaster } from 'sonner';
 
 export const metadata = {
-  title: 'Aureum Sky',
-  description: 'Aureum Sky — Vuelos privados de primera clase',
+  title: {
+    default: 'Aureum Sky',
+    template: '%s | Aureum Sky',
+  },
+  description: 'Aureum Sky — Suites privadas en altitud. Vuelos de ultra lujo con chef Michelin, traslados en helicóptero y silencio absoluto.',
 };
 
 const merriweather = Merriweather({
@@ -32,6 +36,7 @@ export default function RootLayout({ children }) {
           <main className="max-w-6xl mx-auto mt-[10vh]">
             {children}
           </main>
+          <SiteFooter />
           <Toaster
             position="top-center"
             richColors

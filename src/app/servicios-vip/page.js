@@ -1,6 +1,3 @@
-"use client";
-
-import Link from 'next/link';
 import SectionHeader from '@/components/sections/SectionHeader';
 import CTASection from '@/components/sections/CTASection';
 import PriceDisplay from '@/components/ui/PriceDisplay';
@@ -13,6 +10,11 @@ const SERVICIOS_DATA = [
   { id: 'michelin', nombre: 'Menú Michelin Exclusivo', descripcion: 'Selección gastronómica de 5 tiempos elaborada a más de 30,000 pies de altura. Ingredientes de temporada maridados con una selecta carta de vinos.', precio: 200, tipo_cobro: 'Por Pasajero', imagen: "bg-[url('/food.png')]" },
   { id: 'equipaje', nombre: 'Equipaje Puerta a Puerta', descripcion: 'Servicio integral de logística. Nuestro equipo retira el equipaje pesado en su residencia 24 horas antes del vuelo y lo entrega directamente en su suite de hotel.', precio: 120, tipo_cobro: 'Por Reserva', imagen: "bg-[url('/luggage.png')]" }
 ];
+
+export const metadata = {
+  title: 'Servicios VIP',
+  description: 'Servicios de guante blanco: traslados en helicóptero, chófer privado, menú Michelin y equipaje puerta a puerta.',
+};
 
 export default function ServiciosVipPage() {
   return (

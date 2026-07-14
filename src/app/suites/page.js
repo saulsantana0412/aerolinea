@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import SectionHeader from '@/components/sections/SectionHeader';
 import CTASection from '@/components/sections/CTASection';
 import MediaImage from '@/components/ui/MediaImage';
@@ -8,6 +7,11 @@ import AmenitiesList from '@/components/ui/AmenitiesList';
 import Button from '@/components/ui/Button';
 import PlaneIcon from '@/components/icons/PlaneIcon';
 import { SUITES_CATALOG } from '@/lib/suites';
+
+export const metadata = {
+  title: 'Colección de Suites',
+  description: 'Santuarios privados por encima de las nubes: First Class Residence, Family Suite, Honeymoon Suite y más.',
+};
 
 export default function SuitesCatalogPage() {
   return (

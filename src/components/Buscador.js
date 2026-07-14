@@ -9,12 +9,20 @@ import CloseIcon from './icons/CloseIcon';
 
 const FILTROS_VACIOS = { origen: '', destino: '', fecha: '', suite: '' };
 
+const filtrosDesdeParams = (searchParams) => ({
+  origen: searchParams.get('origen') || '',
+  destino: searchParams.get('destino') || '',
+  fecha: searchParams.get('fecha') || '',
+  suite: searchParams.get('suite') || '',
+});
+
 export default function Buscador() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [destinos, setDestinos] = useState([]);
   const [tiposSuite, setTiposSuite] = useState([]);
-  const [busqueda, setBusqueda] = useState(FILTROS_VACIOS);
+  // Arranca con los filtros que ya vienen en la URL (p. ej. desde la portada)
+  const [busqueda, setBusqueda] = useState(() => filtrosDesdeParams(searchParams));
 
   useEffect(() => {
     const fetchData = async () => {
@@ -27,16 +35,15 @@ export default function Buscador() {
     fetchData();
   }, []);
 
-  // Refleja los filtros que ya vienen en la URL (p. ej. al llegar desde el
-  // buscador de la portada) para que los selects muestren lo seleccionado.
-  useEffect(() => {
-    setBusqueda({
-      origen: searchParams.get('origen') || '',
-      destino: searchParams.get('destino') || '',
-      fecha: searchParams.get('fecha') || '',
-      suite: searchParams.get('suite') || '',
-    });
-  }, [searchParams]);
+  // Si los parámetros cambian después (p. ej. al usar "Limpiar" o navegar),
+  // se re-sincroniza el estado. Patrón de "estado derivado con reinicio":
+  // el reset ocurre durante el render, sin efectos que provoquen renders extra.
+  const paramsActuales = searchParams.toString();
+  const [paramsSincronizados, setParamsSincronizados] = useState(paramsActuales);
+  if (paramsActuales !== paramsSincronizados) {
+    setParamsSincronizados(paramsActuales);
+    setBusqueda(filtrosDesdeParams(searchParams));
+  }
 
   const hayFiltrosActivos = Object.values(busqueda).some(Boolean);
 
@@ -94,6 +101,7 @@ export default function Buscador() {
           <label className="text-ui uppercase text-brand-goldDark mb-1 font-bold cursor-pointer">Fecha</label>
           <input
             type="date"
+            min={new Date().toISOString().split('T')[0]}
             value={busqueda.fecha}
             onChange={(e) => setBusqueda({ ...busqueda, fecha: e.target.value })}
             className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none font-medium"

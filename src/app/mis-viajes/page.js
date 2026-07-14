@@ -22,7 +22,7 @@ export default function MisViajes() {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login');
+      router.push('/login?next=/mis-viajes');
       return;
     }
 
