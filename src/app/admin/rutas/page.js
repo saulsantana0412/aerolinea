@@ -30,23 +30,31 @@ export default function AdminVuelos() {
     tarifa_base: ''
   });
 
-  const fetchData = async () => {
-    const { data: vuelosData } = await supabase.from('v_buscador_vuelos').select('*').order('fecha_salida', { ascending: true });
-    if (vuelosData) setVuelos(vuelosData);
-
-    const { data: aeropuertosData } = await supabase.from('aeropuertos').select('id, codigo_iata, nombre');
-    if (aeropuertosData) setAeropuertos(aeropuertosData);
-
-    const { data: aeronavesData } = await supabase.from('aeronaves').select(`id, matricula, modelos_aeronave(modelo)`);
-    if (aeronavesData) setAeronaves(aeronavesData);
-  };
+  // Contador de recargas: los handlers de CRUD lo incrementan para que el
+  // efecto vuelva a consultar (así el efecto no llama setState directamente
+  // a través de funciones externas, que dispara renders en cascada).
+  const [version, setVersion] = useState(0);
+  const recargar = () => setVersion((v) => v + 1);
 
   useEffect(() => {
-    if (!authLoading) {
-      if (rol !== 1) router.push('/');
-      else fetchData();
+    if (authLoading) return;
+    if (rol !== 1) {
+      router.push('/');
+      return;
     }
-  }, [rol, authLoading, router]);
+
+    const fetchData = async () => {
+      const { data: vuelosData } = await supabase.from('v_buscador_vuelos').select('*').order('fecha_salida', { ascending: true });
+      if (vuelosData) setVuelos(vuelosData);
+
+      const { data: aeropuertosData } = await supabase.from('aeropuertos').select('id, codigo_iata, nombre');
+      if (aeropuertosData) setAeropuertos(aeropuertosData);
+
+      const { data: aeronavesData } = await supabase.from('aeronaves').select(`id, matricula, modelos_aeronave(modelo)`);
+      if (aeronavesData) setAeronaves(aeronavesData);
+    };
+    fetchData();
+  }, [rol, authLoading, router, version]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -65,13 +73,13 @@ export default function AdminVuelos() {
       await supabase.from('vuelos').insert([payload]);
     }
     cancelarEdicion();
-    fetchData();
+    recargar();
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm("¿Seguro que quieres borrar este itinerario de la flota?")) return;
     await supabase.from('vuelos').delete().eq('id', id);
-    fetchData();
+    recargar();
   };
 
   const handleEdit = async (vueloId) => {

@@ -13,6 +13,13 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Buscar si es Admin (1) o Cliente (2)
+    const obtenerRol = async (userId) => {
+      const { data } = await supabase.from('usuarios').select('rol_id').eq('id', userId).single();
+      setRol(data?.rol_id);
+      setLoading(false);
+    };
+
     // 1. Revisar si ya hay una sesión activa al cargar la página
     const fetchSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -20,13 +27,13 @@ export function AuthProvider({ children }) {
       if (session?.user) await obtenerRol(session.user.id);
       else setLoading(false);
     };
-    
+
     fetchSession();
 
     // 2. Escuchar cambios EN TIEMPO REAL (cuando haces login o logout)
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
-      
+
       if (session?.user) {
         obtenerRol(session.user.id);
       } else {
@@ -39,13 +46,6 @@ export function AuthProvider({ children }) {
       authListener.subscription.unsubscribe();
     };
   }, []);
-
-  // Buscar si es Admin (1) o Cliente (2)
-  const obtenerRol = async (userId) => {
-    const { data } = await supabase.from('usuarios').select('rol_id').eq('id', userId).single();
-    setRol(data?.rol_id);
-    setLoading(false);
-  };
 
   // Función global para cerrar sesión
   const logout = async () => {

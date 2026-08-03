@@ -10,7 +10,7 @@ export default function HeroSearch() {
     const router = useRouter();
     const [destinos, setDestinos] = useState([]);
     const [tiposSuite, setTiposSuite] = useState([]);
-    const [busqueda, setBusqueda] = useState({ origen: '', destino: '', fecha: '', suite: '' });
+    const [busqueda, setBusqueda] = useState({ origen: '', destino: '', fecha: '', regreso: '', suite: '' });
 
     useEffect(() => {
         const fetchData = async () => {
@@ -32,6 +32,7 @@ export default function HeroSearch() {
         if (busqueda.origen) params.append('origen', busqueda.origen);
         if (busqueda.destino) params.append('destino', busqueda.destino);
         if (busqueda.fecha) params.append('fecha', busqueda.fecha);
+        if (busqueda.regreso) params.append('regreso', busqueda.regreso);
         if (busqueda.suite) params.append('suite', busqueda.suite);
 
         const queryString = params.toString();
@@ -97,6 +98,11 @@ export default function HeroSearch() {
                     <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
                         <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Fecha de salida</div>
                         <input type="date" min={new Date().toISOString().split('T')[0]} value={busqueda.fecha} onChange={(e) => setBusqueda({ ...busqueda, fecha: e.target.value })} className="bg-transparent text-brand-dark text-small w-full outline-none" />
+                    </div>
+                    {/* Regreso: opcional; convierte la búsqueda en ida y vuelta */}
+                    <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
+                        <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Regreso (opcional)</div>
+                        <input type="date" min={busqueda.fecha || new Date().toISOString().split('T')[0]} value={busqueda.regreso} onChange={(e) => setBusqueda({ ...busqueda, regreso: e.target.value })} className="bg-transparent text-brand-dark text-small w-full outline-none" />
                     </div>
                     {/* Suite */}
                     <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">

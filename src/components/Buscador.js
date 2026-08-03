@@ -7,12 +7,13 @@ import Button from './ui/Button';
 import ArrowRightIcon from './icons/ArrowRightIcon';
 import CloseIcon from './icons/CloseIcon';
 
-const FILTROS_VACIOS = { origen: '', destino: '', fecha: '', suite: '' };
+const FILTROS_VACIOS = { origen: '', destino: '', fecha: '', regreso: '', suite: '' };
 
 const filtrosDesdeParams = (searchParams) => ({
   origen: searchParams.get('origen') || '',
   destino: searchParams.get('destino') || '',
   fecha: searchParams.get('fecha') || '',
+  regreso: searchParams.get('regreso') || '',
   suite: searchParams.get('suite') || '',
 });
 
@@ -55,6 +56,7 @@ export default function Buscador() {
     if (busqueda.origen) params.append('origen', busqueda.origen);
     if (busqueda.destino) params.append('destino', busqueda.destino);
     if (busqueda.fecha) params.append('fecha', busqueda.fecha);
+    if (busqueda.regreso) params.append('regreso', busqueda.regreso);
     if (busqueda.suite) params.append('suite', busqueda.suite);
 
     const queryString = params.toString();
@@ -98,12 +100,24 @@ export default function Buscador() {
 
         {/* Fecha (Sin required) */}
         <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-brand-gold/30 hover:bg-brand-bg transition-all duration-300">
-          <label className="text-ui uppercase text-brand-goldDark mb-1 font-bold cursor-pointer">Fecha</label>
+          <label className="text-ui uppercase text-brand-goldDark mb-1 font-bold cursor-pointer">Salida</label>
           <input
             type="date"
             min={new Date().toISOString().split('T')[0]}
             value={busqueda.fecha}
             onChange={(e) => setBusqueda({ ...busqueda, fecha: e.target.value })}
+            className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none font-medium"
+          />
+        </div>
+
+        {/* Regreso (opcional: activa la búsqueda de ida y vuelta) */}
+        <div className="flex flex-col flex-1 px-6 py-5 border-b md:border-b-0 md:border-r border-brand-gold/30 hover:bg-brand-bg transition-all duration-300">
+          <label className="text-ui uppercase text-brand-goldDark mb-1 font-bold cursor-pointer">Regreso</label>
+          <input
+            type="date"
+            min={busqueda.fecha || new Date().toISOString().split('T')[0]}
+            value={busqueda.regreso}
+            onChange={(e) => setBusqueda({ ...busqueda, regreso: e.target.value })}
             className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none font-medium"
           />
         </div>

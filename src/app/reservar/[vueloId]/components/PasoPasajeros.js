@@ -3,11 +3,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
+import { obtenerViajerosFrecuentes } from '@/lib/viajeros';
 import { useReserva } from '../ReservaContext';
 import FormField from '@/components/ui/FormField';
 import { pasajerosFormSchema, plantillaPasajeros } from '@/lib/validation/pasajero-schema';
 import { formatPassport, formatPhone } from '@/lib/masks';
+import { UserPlus } from 'lucide-react';
 
 /**
  * Expone `submit()` por ref para que el wizard padre dispare la validación
@@ -17,12 +21,16 @@ import { formatPassport, formatPhone } from '@/lib/masks';
  */
 const PasoPasajeros = forwardRef(function PasoPasajeros({ onValidityChange }, ref) {
   const { suite, pasajeros, setPasajeros } = useReserva();
+  const { user } = useAuth();
   const [paises, setPaises] = useState([]);
+  const [viajerosFrecuentes, setViajerosFrecuentes] = useState([]);
 
   const {
     control,
     register,
     handleSubmit,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(pasajerosFormSchema),
@@ -76,6 +84,34 @@ const PasoPasajeros = forwardRef(function PasoPasajeros({ onValidityChange }, re
     fetchPaises();
   }, []);
 
+  // Viajeros de reservas anteriores del usuario, para autollenar el manifiesto.
+  useEffect(() => {
+    if (!user?.id) return;
+    obtenerViajerosFrecuentes(user.id).then(setViajerosFrecuentes);
+  }, [user?.id]);
+
+  // Rellena el primer espacio del manifiesto que aún no tenga pasaporte.
+  const aplicarViajero = (viajero) => {
+    const actuales = getValues('pasajeros');
+    const indice = actuales.findIndex((p) => !p.pasaporte?.trim());
+    if (indice === -1) {
+      toast.info('Manifiesto completo', { description: 'Borre el pasaporte de un viajero para reemplazarlo.' });
+      return;
+    }
+
+    const opciones = { shouldValidate: true, shouldDirty: true };
+    setValue(`pasajeros.${indice}.nombres`, viajero.nombres || '', opciones);
+    setValue(`pasajeros.${indice}.apellidos`, viajero.apellidos || '', opciones);
+    setValue(`pasajeros.${indice}.pasaporte`, viajero.pasaporte || '', opciones);
+    setValue(`pasajeros.${indice}.fecha_nacimiento`, viajero.fecha_nacimiento || '', opciones);
+    setValue(`pasajeros.${indice}.nacionalidad_id`, viajero.nacionalidad_id ? String(viajero.nacionalidad_id) : '', opciones);
+    if (indice === 0) {
+      setValue('pasajeros.0.email_contacto', viajero.email_contacto || '', opciones);
+      setValue('pasajeros.0.telefono_contacto', viajero.telefono_contacto || '', opciones);
+    }
+    toast.success(`Viajero 0${indice + 1} completado`, { description: `${viajero.nombres} ${viajero.apellidos}` });
+  };
+
   // Si cambia la capacidad de la suite (p. ej. el usuario retrocede y elige
   // otra), realinea el número de filas del formulario.
   useEffect(() => {
@@ -99,6 +135,30 @@ const PasoPasajeros = forwardRef(function PasoPasajeros({ onValidityChange }, re
         <h2 className="font-serif text-h2 text-brand-dark">Manifiesto Oficial</h2>
         <p className="mt-2 text-small text-brand-dark/60">Detalles de identidad para la Suite {suite.codigo}.</p>
       </div>
+
+      {viajerosFrecuentes.length > 0 && (
+        <div className="mb-10 border border-brand-border bg-brand-bg p-6">
+          <div className="mb-2 flex items-center gap-2 text-ui font-bold uppercase text-brand-goldDark">
+            <UserPlus className="h-4 w-4" strokeWidth={1.5} /> Viajeros frecuentes
+          </div>
+          <p className="mb-4 text-small text-brand-dark/60">
+            Toque un viajero para completar el siguiente espacio libre del manifiesto.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {viajerosFrecuentes.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => aplicarViajero(v)}
+                className="border border-brand-border bg-white px-4 py-2 text-small text-brand-dark transition-colors hover:border-brand-gold hover:text-brand-gold"
+              >
+                {v.nombres} {v.apellidos}
+                <span className="ml-2 text-ui tracking-widest text-brand-dark/50">{v.pasaporte}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="space-y-12">
         {fields.map((field, index) => {
