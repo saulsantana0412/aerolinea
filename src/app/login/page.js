@@ -120,7 +120,10 @@ function LoginContent() {
   };
 
   return (
-    <main className="-mt-[10vh] flex min-h-screen flex-col bg-brand-bg md:flex-row">
+    /* El layout global envuelve las páginas en un contenedor max-w-6xl
+       centrado; el login es una pantalla partida de borde a borde, así que
+       se "escapa" de ese contenedor ocupando el ancho del viewport. */
+    <main className="relative left-1/2 w-screen -translate-x-1/2 -mt-[10vh] flex min-h-screen flex-col bg-brand-bg md:flex-row">
       <style>{`
         @keyframes login-kenburns {
           from { transform: scale(1); }
@@ -134,27 +137,32 @@ function LoginContent() {
         }
       `}</style>
 
-      {/* LADO IZQUIERDO: IMAGEN EDITORIAL */}
-      <div className="relative hidden overflow-hidden bg-brand-dark md:flex md:w-1/2 py-8 lg:py-12">
-        <div
-          className="login-kenburns absolute inset-x-0 top-8 bottom-8 lg:top-12 lg:bottom-12 bg-cover bg-center"
-          style={{ backgroundImage: "url('/login.png')" }}
-        />
-        {/* Degradado oscuro reforzado: garantiza contraste para el texto claro
-            sin importar el brillo de la imagen de fondo */}
-        <div className="absolute inset-x-0 top-8 bottom-8 lg:top-12 lg:bottom-12 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
+      {/* LADO IZQUIERDO: IMAGEN EDITORIAL
+          La imagen vive en un marco interior con su propio overflow-hidden:
+          el margen de respiro se mantiene intacto aunque el zoom Ken Burns
+          escale la imagen. */}
+      <div className="hidden bg-brand-dark md:flex md:w-1/2 p-8 lg:p-12">
+        <div className="relative flex-1 overflow-hidden">
+          <div
+            className="login-kenburns absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: "url('/login.png')" }}
+          />
+          {/* Degradado oscuro reforzado: garantiza contraste para el texto claro
+              sin importar el brillo de la imagen de fondo */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
 
-        <div className="absolute inset-x-12 bottom-20 z-10 lg:inset-x-16 lg:bottom-24">
-          <div className="mb-4 text-ui font-bold text-brand-goldDark">
-            Acceso Privado
+          <div className="absolute inset-x-8 bottom-10 z-10 lg:inset-x-12 lg:bottom-12">
+            <div className="mb-4 text-ui font-bold text-brand-goldDark">
+              Acceso Privado
+            </div>
+            <h2 className="mb-4 font-serif text-h1 font-light leading-tight text-white lg:text-[42px]">
+              Su santuario <em className="italic text-brand-gold">le espera.</em>
+            </h2>
+            <p className="max-w-sm text-body font-light tracking-wide text-white/70">
+              Gestione sus itinerarios globales, reserve servicios de guante blanco y acceda a
+              privilegios reservados solo para miembros.
+            </p>
           </div>
-          <h2 className="mb-4 font-serif text-h1 font-light leading-tight text-white lg:text-[42px]">
-            Su santuario <em className="italic text-brand-gold">le espera.</em>
-          </h2>
-          <p className="max-w-sm text-body font-light tracking-wide text-white/70">
-            Gestione sus itinerarios globales, reserve servicios de guante blanco y acceda a
-            privilegios reservados solo para miembros.
-          </p>
         </div>
       </div>
 

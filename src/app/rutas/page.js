@@ -12,70 +12,89 @@ import ArrowRightIcon from '@/components/icons/ArrowRightIcon';
 
 const VUELOS_POR_PAGINA = 5;
 
+// Un tramo (ida o regreso) de una búsqueda de ida y vuelta.
+function SeccionTramo({ titulo, vuelos }) {
+  return (
+    <section>
+      <h2 className="mb-6 flex items-center gap-4 text-ui font-bold uppercase text-brand-goldDark">
+        <span className="block h-px w-8 bg-brand-gold" /> {titulo}
+      </h2>
+      {vuelos.length === 0 ? (
+        <p className="border border-dashed border-brand-border py-10 text-center text-small text-brand-dark/60">
+          Sin vuelos disponibles para este tramo. Intente otra fecha.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {vuelos.map((vuelo) => (
+            <FlightCard key={vuelo.vuelo_id} {...vuelo} href={`/reservar/${vuelo.vuelo_id}`} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Normaliza un parámetro de URL: descarta vacíos y el literal 'null'.
+const limpiarParam = (valor) => (valor && valor !== 'null' ? valor : null);
+
 function ContenidoRutas() {
   const searchParams = useSearchParams();
   const [vuelos, setVuelos] = useState([]);
+  const [vuelosRegreso, setVuelosRegreso] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagina, setPagina] = useState(1);
+
+  const esIdaYVuelta = Boolean(limpiarParam(searchParams.get('regreso')));
 
   useEffect(() => {
     const fetchVuelos = async () => {
       setLoading(true);
 
-      const origen = searchParams.get('origen');
-      const destino = searchParams.get('destino');
-      const fecha = searchParams.get('fecha');
-      const suite = searchParams.get('suite');
+      const origen = limpiarParam(searchParams.get('origen'));
+      const destino = limpiarParam(searchParams.get('destino'));
+      const fecha = limpiarParam(searchParams.get('fecha'));
+      const regreso = limpiarParam(searchParams.get('regreso'));
+      const suite = limpiarParam(searchParams.get('suite'));
 
       try {
-        let query = supabase
-          .from('v_buscador_vuelos')
-          .select('*')
-          .eq('estado', 'Programado');
-
-        if (origen && origen !== 'null' && origen !== '') {
-          query = query.eq('origen_iata', origen);
-        }
-
-        if (destino && destino !== 'null' && destino !== '') {
-          query = query.eq('destino_iata', destino);
-        }
-
-        if (fecha && fecha !== 'null' && fecha !== '') {
-          const inicioDelDia = `${fecha}T00:00:00.000Z`;
-          const finDelDia = `${fecha}T23:59:59.999Z`;
-          query = query.gte('fecha_salida', inicioDelDia).lte('fecha_salida', finDelDia);
-        }
-
-        // Filtro por cabina: buscamos qué vuelos tienen al menos una suite de
-        // ese tipo con disponibilidad, y restringimos la consulta principal.
-        if (suite && suite !== 'null' && suite !== '') {
+        // Filtro por cabina: qué vuelos tienen al menos una suite de ese
+        // tipo con disponibilidad. Se aplica a ambos tramos.
+        let vueloIdsSuite = null;
+        if (suite) {
           const { data: disponibilidad, error: errDisp } = await supabase
             .from('v_disponibilidad_suites')
             .select('vuelo_id')
             .eq('tipo_suite', suite)
             .neq('estado', 'Ocupada');
           if (errDisp) throw errDisp;
+          vueloIdsSuite = [...new Set((disponibilidad || []).map((s) => s.vuelo_id))];
+        }
 
-          const vueloIds = [...new Set((disponibilidad || []).map((s) => s.vuelo_id))];
-          if (vueloIds.length === 0) {
-            setVuelos([]);
-            setPagina(1);
-            setLoading(false);
-            return;
+        const consultarTramo = async (org, dst, dia) => {
+          if (vueloIdsSuite && vueloIdsSuite.length === 0) return [];
+
+          let query = supabase
+            .from('v_buscador_vuelos')
+            .select('*')
+            .eq('estado', 'Programado');
+
+          if (org) query = query.eq('origen_iata', org);
+          if (dst) query = query.eq('destino_iata', dst);
+          if (dia) {
+            query = query
+              .gte('fecha_salida', `${dia}T00:00:00.000Z`)
+              .lte('fecha_salida', `${dia}T23:59:59.999Z`);
           }
-          query = query.in('vuelo_id', vueloIds);
-        }
+          if (vueloIdsSuite) query = query.in('vuelo_id', vueloIdsSuite);
 
-        query = query.order('fecha_salida', { ascending: true });
+          const { data, error } = await query.order('fecha_salida', { ascending: true });
+          if (error) throw error;
+          return data || [];
+        };
 
-        const { data, error } = await query;
-
-        if (error) {
-          throw error;
-        }
-
-        setVuelos(data || []);
+        setVuelos(await consultarTramo(origen, destino, fecha));
+        // El tramo de regreso invierte la ruta y busca en la fecha de regreso.
+        setVuelosRegreso(regreso ? await consultarTramo(destino, origen, regreso) : []);
         setPagina(1);
 
       } catch (error) {
@@ -85,7 +104,7 @@ function ContenidoRutas() {
         setLoading(false);
       }
     };
-    
+
     fetchVuelos();
   }, [searchParams]);
 
@@ -115,6 +134,13 @@ function ContenidoRutas() {
         {loading ? (
           <div className="flex justify-center py-20">
             <p className="text-small tracking-[0.2em] text-brand-dark/65 uppercase font-medium animate-pulse">Consultando disponibilidad...</p>
+          </div>
+        ) : esIdaYVuelta ? (
+          /* Ida y vuelta: dos tramos sin paginación (cada tramo se reserva
+             por separado; el regreso invierte la ruta buscada) */
+          <div className="space-y-16">
+            <SeccionTramo titulo="Vuelos de ida" vuelos={vuelos} />
+            <SeccionTramo titulo="Vuelos de regreso" vuelos={vuelosRegreso} />
           </div>
         ) : vuelos.length === 0 ? (
           <div className="text-center py-20 text-brand-dark/60">

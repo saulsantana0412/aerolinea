@@ -58,9 +58,14 @@ export default function Navbar() {
           ))}
 
           {user && (
-            <Link href="/mis-viajes" aria-current={isActive('/mis-viajes') ? 'page' : undefined} className={linkClasses('/mis-viajes')}>
-              MIS ITINERARIOS
-            </Link>
+            <>
+              <Link href="/mis-viajes" aria-current={isActive('/mis-viajes') ? 'page' : undefined} className={linkClasses('/mis-viajes')}>
+                MIS ITINERARIOS
+              </Link>
+              <Link href="/perfil" aria-current={isActive('/perfil') ? 'page' : undefined} className={linkClasses('/perfil')}>
+                MI PERFIL
+              </Link>
+            </>
           )}
 
           {/* Control Vuelos movido al final */}
@@ -101,14 +106,24 @@ export default function Navbar() {
           ))}
 
           {user && (
-            <Link
-              href="/mis-viajes"
-              onClick={() => setIsOpen(false)}
-              aria-current={isActive('/mis-viajes') ? 'page' : undefined}
-              className={linkClasses('/mis-viajes')}
-            >
-              MIS ITINERARIOS
-            </Link>
+            <>
+              <Link
+                href="/mis-viajes"
+                onClick={() => setIsOpen(false)}
+                aria-current={isActive('/mis-viajes') ? 'page' : undefined}
+                className={linkClasses('/mis-viajes')}
+              >
+                MIS ITINERARIOS
+              </Link>
+              <Link
+                href="/perfil"
+                onClick={() => setIsOpen(false)}
+                aria-current={isActive('/perfil') ? 'page' : undefined}
+                className={linkClasses('/perfil')}
+              >
+                MI PERFIL
+              </Link>
+            </>
           )}
 
           {rol === 1 && (
