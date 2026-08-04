@@ -141,7 +141,7 @@ function LoginContent() {
           La imagen vive en un marco interior con su propio overflow-hidden:
           el margen de respiro se mantiene intacto aunque el zoom Ken Burns
           escale la imagen. */}
-      <div className="hidden bg-brand-dark md:flex md:w-1/2 p-8 lg:p-12">
+      <div className="hidden bg-brand-dark md:flex md:w-1/2 ">
         <div className="relative flex-1 overflow-hidden">
           <div
             className="login-kenburns absolute inset-0 bg-cover bg-center"
