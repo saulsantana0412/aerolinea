@@ -31,14 +31,17 @@ export function ReservaProvider({ children }) {
   const [suite, setSuite] = useState(() => leerEstadoGuardado(storageKey).suite ?? null);
   const [pasajeros, setPasajeros] = useState(() => leerEstadoGuardado(storageKey).pasajeros ?? []);
   const [extras, setExtras] = useState(() => leerEstadoGuardado(storageKey).extras ?? []);
+  // Cuántas personas viajan (1..capacidad de la suite). null = aún no elegido,
+  // se asume la capacidad completa.
+  const [numViajeros, setNumViajeros] = useState(() => leerEstadoGuardado(storageKey).numViajeros ?? null);
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ suite, pasajeros, extras }));
+      sessionStorage.setItem(storageKey, JSON.stringify({ suite, pasajeros, extras, numViajeros }));
     } catch {
       // sin espacio o modo privado estricto: la persistencia es solo una mejora
     }
-  }, [storageKey, suite, pasajeros, extras]);
+  }, [storageKey, suite, pasajeros, extras, numViajeros]);
 
   // Se invoca al emitir la reserva (o abandonarla) para que una próxima
   // reserva del mismo vuelo empiece de cero.
@@ -53,8 +56,9 @@ export function ReservaProvider({ children }) {
 
   // Funciones de ayuda para calcular los totales dinámicamente.
   // La tarifa base es POR PASAJERO (cada boleto la registra individualmente);
-  // antes de llenar el manifiesto se estima con la capacidad de la suite.
-  const numPasajeros = () => pasajeros.length || suite?.capacidad || 1;
+  // antes de llenar el manifiesto se usa el número de viajeros elegido y,
+  // en su defecto, la capacidad completa de la suite.
+  const numPasajeros = () => pasajeros.length || numViajeros || suite?.capacidad || 1;
 
   const subtotal = () => {
     let total = 0;

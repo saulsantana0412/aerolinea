@@ -1,9 +1,37 @@
-# Mejoras pendientes del lado del servidor (Supabase)
+# Mejoras del lado del servidor (Supabase)
 
-Estas mejoras se identificaron en la revisión de lógica de negocio pero **no
-pueden aplicarse desde el frontend**: requieren ejecutar SQL en el editor de
-Supabase (Dashboard → SQL Editor). El código del cliente ya está preparado
-para convivir con ellas.
+Estas mejoras se identificaron en la revisión de lógica de negocio y
+requieren SQL. Las que ya están aplicadas viven en `supabase/migrations/`.
+
+## Estado
+
+| Mejora | Estado |
+| --- | --- |
+| Total de la reserva incluye las tarifas aéreas | ✅ `20260803120000` |
+| Perfil en `public.usuarios` al registrarse (arregla el pago) | ✅ `20260803140000` |
+| Políticas RLS en las tablas de reserva | ✅ `20260803160000` |
+| Creación de reserva transaccional (RPC) | ⏳ pendiente (abajo) |
+| Expiración automática de reservas pendientes | ⏳ pendiente (abajo) |
+| Correo de confirmación | ⏳ pendiente (abajo) |
+
+## Cómo revertir las políticas RLS
+
+Si tras habilitar RLS algún flujo autenticado falla (reservar, pagar,
+cancelar), se puede desactivar sin perder datos ejecutando esto en
+Dashboard → SQL Editor. Conviene copiar antes el error exacto de la
+consola del navegador, porque indica la tabla y la política involucradas.
+
+```sql
+ALTER TABLE public.reservas            DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reservas_suite      DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reservas_servicios  DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.boletos             DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pagos               DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pasajeros           DISABLE ROW LEVEL SECURITY;
+ALTER VIEW  public.v_pasajeros_reserva SET (security_invoker = false);
+```
+
+## Pendientes
 
 ## 1. Creación de reserva transaccional (crítico)
 
@@ -89,17 +117,23 @@ En el frontend, `PasoPago.crearReserva()` pasaría a ser una sola llamada:
 `supabase.rpc('crear_reserva_completa', {...})`, manejando el error
 `SUITE_OCUPADA` con el toast que ya existe.
 
-## 2. Políticas RLS (crítico)
+## 2. Políticas RLS — ✅ aplicado en `20260803160000`
 
-Con la clave anónima actual, cualquier visitante puede insertar/alterar pagos
-y reservas desde la consola del navegador. Mínimo recomendado:
+Cada quien ve y modifica lo suyo; el admin (`es_admin()`) ve todo; el rol
+anónimo queda bloqueado porque `auth.uid()` es NULL. Verificado: un anónimo
+ya no puede insertar reservas ni pagos (error 42501) ni leer pasajeros.
 
-- `reservas`, `reservas_suite`, `boletos`, `reservas_servicios`, `pagos`:
-  - `select`: solo filas del `usuario_id = auth.uid()` (o admin).
-  - `insert/update/delete`: **denegar** al rol anon/authenticated; toda
-    escritura pasa por funciones `security definer` (punto 1).
-- `vuelos`, `aeropuertos`, `tipos_suite`, vistas públicas: `select` libre;
-  escrituras solo para el rol admin (comprobando la tabla de roles).
+Dos decisiones que conviene recordar:
+
+- **`v_disponibilidad_suites` se dejó sin `security_invoker`** a propósito.
+  La vista hace LEFT JOIN contra `reservas_suite` para marcar las suites
+  ocupadas; si respetara RLS, cada visitante vería libres las suites
+  reservadas por otros y se podrían vender dos veces. La ocupación es
+  información pública y no revela quién reservó.
+- **`pasajeros` no se acota por dueño**: el alta usa `upsert` por número de
+  pasaporte, así que acotarla rompería ese flujo. Se limita a usuarios
+  autenticados. Cuando exista la RPC del punto 1, la escritura debería
+  pasar solo por ella y esta tabla podría cerrarse del todo.
 
 ## 3. Expiración de reservas pendientes (alto)
 

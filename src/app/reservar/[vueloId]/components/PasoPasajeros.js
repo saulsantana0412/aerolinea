@@ -20,10 +20,14 @@ import { UserPlus } from 'lucide-react';
  * deshabilitar su botón "Continuar" mientras el formulario no sea válido.
  */
 const PasoPasajeros = forwardRef(function PasoPasajeros({ onValidityChange }, ref) {
-  const { suite, pasajeros, setPasajeros } = useReserva();
+  const { suite, pasajeros, setPasajeros, numViajeros, setNumViajeros } = useReserva();
   const { user } = useAuth();
   const [paises, setPaises] = useState([]);
   const [viajerosFrecuentes, setViajerosFrecuentes] = useState([]);
+
+  // Se puede viajar con menos personas que la capacidad de la suite (la BD
+  // solo impide excederla). Por defecto se asume la capacidad completa.
+  const totalViajeros = Math.min(numViajeros || suite.capacidad, suite.capacidad);
 
   const {
     control,
@@ -35,7 +39,7 @@ const PasoPasajeros = forwardRef(function PasoPasajeros({ onValidityChange }, re
   } = useForm({
     resolver: zodResolver(pasajerosFormSchema),
     mode: 'onBlur',
-    defaultValues: { pasajeros: plantillaPasajeros(suite.capacidad, pasajeros) },
+    defaultValues: { pasajeros: plantillaPasajeros(totalViajeros, pasajeros) },
   });
 
   const { fields, replace } = useFieldArray({ control, name: 'pasajeros' });
@@ -48,13 +52,13 @@ const PasoPasajeros = forwardRef(function PasoPasajeros({ onValidityChange }, re
   const valoresActuales = useWatch({ control });
   const camposRequeridosCompletos = useMemo(() => {
     const lista = valoresActuales?.pasajeros || [];
-    if (lista.length !== suite.capacidad) return false;
+    if (lista.length !== totalViajeros) return false;
     return lista.every((p, i) => {
       const base = Boolean(p?.nombres?.trim() && p?.apellidos?.trim() && p?.pasaporte?.trim() && p?.fecha_nacimiento && p?.nacionalidad_id);
       if (i !== 0) return base;
       return base && Boolean(p?.email_contacto?.trim() && p?.telefono_contacto?.trim());
     });
-  }, [valoresActuales, suite.capacidad]);
+  }, [valoresActuales, totalViajeros]);
 
   useEffect(() => {
     onValidityChange?.(camposRequeridosCompletos);
@@ -112,14 +116,14 @@ const PasoPasajeros = forwardRef(function PasoPasajeros({ onValidityChange }, re
     toast.success(`Viajero 0${indice + 1} completado`, { description: `${viajero.nombres} ${viajero.apellidos}` });
   };
 
-  // Si cambia la capacidad de la suite (p. ej. el usuario retrocede y elige
-  // otra), realinea el número de filas del formulario.
+  // Realinea las filas cuando cambia el número de viajeros elegido o la
+  // capacidad de la suite (p. ej. el usuario retrocede y elige otra).
   useEffect(() => {
-    if (fields.length !== suite.capacidad) {
-      replace(plantillaPasajeros(suite.capacidad, pasajeros));
+    if (fields.length !== totalViajeros) {
+      replace(plantillaPasajeros(totalViajeros, getValues('pasajeros')));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suite.capacidad]);
+  }, [totalViajeros]);
 
   const errorFor = (index, field) => errors?.pasajeros?.[index]?.[field]?.message;
 
@@ -135,6 +139,36 @@ const PasoPasajeros = forwardRef(function PasoPasajeros({ onValidityChange }, re
         <h2 className="font-serif text-h2 text-brand-dark">Manifiesto Oficial</h2>
         <p className="mt-2 text-small text-brand-dark/60">Detalles de identidad para la Suite {suite.codigo}.</p>
       </div>
+
+      {/* Número de viajeros: la suite admite hasta su capacidad, pero se
+          puede viajar con menos (la tarifa se cobra por pasajero). */}
+      {suite.capacidad > 1 && (
+        <div className="mb-10 flex flex-col gap-3 border border-brand-border bg-brand-bg p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="text-ui font-bold uppercase text-brand-goldDark">Número de viajeros</div>
+            <p className="mt-1 text-small text-brand-dark/60">
+              Esta suite admite hasta {suite.capacidad} pasajeros.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {Array.from({ length: suite.capacidad }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setNumViajeros(n)}
+                aria-pressed={n === totalViajeros}
+                className={`h-11 w-11 border text-body transition-colors ${
+                  n === totalViajeros
+                    ? 'border-brand-dark bg-brand-dark text-white'
+                    : 'border-brand-border bg-white text-brand-dark hover:border-brand-gold hover:text-brand-gold'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {viajerosFrecuentes.length > 0 && (
         <div className="mb-10 border border-brand-border bg-brand-bg p-6">
