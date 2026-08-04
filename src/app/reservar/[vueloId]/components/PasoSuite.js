@@ -8,7 +8,6 @@ import Button from '@/components/ui/Button';
 import LoadingState from '@/components/ui/LoadingState';
 import CloseIcon from '@/components/icons/CloseIcon';
 import { Users } from 'lucide-react';
-import { SUITES_CATALOG } from '@/lib/suites';
 
 export default function PasoSuite() {
   const { vueloId } = useParams();
@@ -69,7 +68,8 @@ export default function PasoSuite() {
           {suites.map((suite) => {
             const isSelected = suiteSeleccionada?.suite_id === suite.suite_id;
             const isOccupied = suite.estado === 'Ocupada';
-            const capacidad = SUITES_CATALOG.find((s) => s.nombre === suite.tipo_suite)?.capacidad;
+            // La vista de disponibilidad ya trae la capacidad real de la BD
+            const capacidad = suite.capacidad;
 
             return (
               <Button

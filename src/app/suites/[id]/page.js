@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useParams, useRouter } from 'next/navigation';
-import { getSuiteMetaById } from '@/lib/suites';
+import { getSuiteMetaByNombre } from '@/lib/suites';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import ArrowLeftIcon from '@/components/icons/ArrowLeftIcon';
@@ -48,10 +48,10 @@ export default function DetalleSuite() {
     );
   }
 
-  // Metadatos visuales/descriptivos se toman por ID del catálogo compartido,
-  // NUNCA por coincidencia de texto en el nombre (eso era lo que causaba
-  // que se mostrara la imagen equivocada).
-  const meta = getSuiteMetaById(id);
+  // Metadatos visuales/descriptivos se mapean por NOMBRE: los ids de
+  // `tipos_suite` cambian con cada re-siembra de la BD (una migración ya
+  // los re-numeró y este detalle mezclaba datos de dos suites distintas).
+  const meta = getSuiteMetaByNombre(suite.nombre);
 
   const detalles = {
     dimensiones: meta?.dimensiones ?? "Dimensión no especificada",

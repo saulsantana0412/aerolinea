@@ -1,6 +1,11 @@
-// Fuente única de verdad para el catálogo de suites.
-// El id es la clave de mapeo — NUNCA se infiere por el nombre (evita bugs de imagen incorrecta).
+import { supabase } from '@/lib/supabase';
 
+// Metadatos EDITORIALES de las suites (textos, imágenes, amenidades).
+// La clave de mapeo es el NOMBRE: los ids reales viven en la tabla
+// `tipos_suite` de la base de datos y pueden cambiar con cada re-siembra
+// (ya pasó: una migración re-numeró los tipos y el detalle mostraba datos
+// de otra suite). Los campos id/capacidad/precio_extra de esta lista son
+// solo un respaldo por si la BD no responde.
 export const SUITES_CATALOG = [
   {
     id: '1',
@@ -69,7 +74,34 @@ export const SUITES_CATALOG = [
   },
 ];
 
-// Helper: obtiene una suite del catálogo local por id (fallback visual/estático).
-export function getSuiteMetaById(id) {
-  return SUITES_CATALOG.find((s) => String(s.id) === String(id)) ?? null;
+// Metadatos editoriales por nombre (la clave estable entre BD y catálogo).
+export function getSuiteMetaByNombre(nombre) {
+  return SUITES_CATALOG.find((s) => s.nombre === nombre) ?? null;
+}
+
+// Tipos de suite reales desde la BD, fusionados con los metadatos
+// editoriales por nombre. El id/capacidad/precio de la BD siempre ganan.
+// Orden: precio descendente (coincide con la jerarquía visual del sitio).
+// Si la BD no responde, se usa el catálogo local como respaldo.
+export async function obtenerSuitesConMeta() {
+  const { data, error } = await supabase
+    .from('tipos_suite')
+    .select('id, nombre, capacidad, precio_extra');
+
+  if (error || !data?.length) return SUITES_CATALOG;
+
+  // Valores por defecto por si la BD trae un tipo sin metadatos editoriales.
+  const META_VACIA = {
+    dimensiones: 'Dimensión no especificada',
+    configuracion: 'Configuración estándar',
+    descripcion: '',
+    tagline: '',
+    amenidades: [],
+    imagen: '/single.png',
+    imagenClass: "bg-[url('/single.png')]",
+  };
+
+  return data
+    .map((tipo) => ({ ...META_VACIA, ...getSuiteMetaByNombre(tipo.nombre), ...tipo, id: String(tipo.id) }))
+    .sort((a, b) => Number(b.precio_extra) - Number(a.precio_extra));
 }

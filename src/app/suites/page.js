@@ -6,14 +6,20 @@ import PriceDisplay from '@/components/ui/PriceDisplay';
 import AmenitiesList from '@/components/ui/AmenitiesList';
 import Button from '@/components/ui/Button';
 import PlaneIcon from '@/components/icons/PlaneIcon';
-import { SUITES_CATALOG } from '@/lib/suites';
+import { obtenerSuitesConMeta } from '@/lib/suites';
 
 export const metadata = {
   title: 'Colección de Suites',
   description: 'Santuarios privados por encima de las nubes: First Class Residence, Family Suite, Honeymoon Suite y más.',
 };
 
-export default function SuitesCatalogPage() {
+// La lista viene de la BD (ids reales) fusionada con los textos editoriales;
+// se consulta en cada request para no fijar ids de una siembra vieja.
+export const dynamic = 'force-dynamic';
+
+export default async function SuitesCatalogPage() {
+  const suites = await obtenerSuitesConMeta();
+
   return (
     <main className="min-h-screen bg-brand-bg pt-24 pb-16 px-md md:px-xl">
       <SectionHeader
@@ -24,7 +30,7 @@ export default function SuitesCatalogPage() {
       />
 
       <div className="max-w-6xl mx-auto space-y-32">
-        {SUITES_CATALOG.map((suite, index) => {
+        {suites.map((suite, index) => {
           const isReversed = index % 2 !== 0;
           const nombreParts = suite.nombre.split(' ');
           const nombrePrincipal = nombreParts[0];
