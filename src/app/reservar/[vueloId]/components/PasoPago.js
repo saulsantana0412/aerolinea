@@ -13,6 +13,18 @@ import { formatMoney } from '@/lib/format';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const PORCENTAJE_DEPOSITO = 0.2;
 
+// Traduce los fallos más comunes de Supabase a algo accionable. Antes todos
+// los errores mostraban el mismo texto genérico y no había forma de saber
+// qué había pasado (una FK faltante dejó el pago roto sin ninguna pista).
+function mensajeError(error) {
+  const codigo = error?.code;
+  if (codigo === '23503') return 'Su perfil de cliente no está completo. Cierre sesión y vuelva a entrar.';
+  if (codigo === '23505') return 'Esta reserva ya fue registrada. Revise Mis Itinerarios.';
+  if (codigo === '42501') return 'No tiene permisos para completar esta operación.';
+  if (error?.message?.includes('Capacidad máxima')) return 'La suite no admite tantos pasajeros.';
+  return 'Contacte a su asesor si el problema persiste.';
+}
+
 export default function PasoPago({ onEditarManifiesto }) {
   const { vuelo, suite, pasajeros, extras, subtotal, limpiarReserva } = useReserva();
   const [procesando, setProcesando] = useState(false);
@@ -122,7 +134,8 @@ export default function PasoPago({ onEditarManifiesto }) {
       setConfirmacionPendiente(false);
       setReservaExitosa(reserva.codigo_pnr);
     } catch (error) {
-      toast.error('Error al procesar emisión segura', { description: 'Contacte a su asesor si el problema persiste.' });
+      console.error('Error al emitir la reserva:', error);
+      toast.error('Error al procesar emisión segura', { description: mensajeError(error) });
     } finally {
       setProcesando(false);
       setAccionActiva(null);
@@ -152,7 +165,8 @@ export default function PasoPago({ onEditarManifiesto }) {
       setConfirmacionPendiente(true);
       setReservaExitosa(reserva.codigo_pnr);
     } catch (error) {
-      toast.error('Error al procesar el depósito', { description: 'Contacte a su asesor si el problema persiste.' });
+      console.error('Error al reservar con depósito:', error);
+      toast.error('Error al procesar el depósito', { description: mensajeError(error) });
     } finally {
       setProcesando(false);
       setAccionActiva(null);

@@ -98,13 +98,21 @@ input[type="password"]::-ms-clear {
 }
 
 /*
- * Las utilidades de ancho máximo comparten nombres (sm, md, lg, xl, 2xl)
+ * Las utilidades de ancho máximo comparten nombres (xs, sm, md, lg, xl, 2xl)
  * con la escala de espaciado de arriba, y Tailwind prioriza la escala de
  * espaciado cuando ambas definen el mismo nombre. Estas reglas (fuera de
  * cualquier capa de Tailwind, así que ganan en la cascada) restauran los
  * anchos originales para las utilidades de ancho máximo que ya se usan
  * en el sitio para limitar el ancho de contenido.
+ *
+ * IMPORTANTE: si se usa un max-w-* con uno de esos nombres y no está en
+ * esta lista, el elemento colapsa al valor de espaciado (p. ej. max-w-xs
+ * medía 4px y dejaba el pie de página en una columna de un carácter).
+ * Los tamaños que no chocan (3xl, 4xl, 5xl, 6xl, 7xl) no necesitan regla.
  */
+.max-w-xs {
+  max-width: 20rem;
+}
 .max-w-sm {
   max-width: 24rem;
 }
