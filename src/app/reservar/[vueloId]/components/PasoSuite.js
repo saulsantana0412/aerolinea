@@ -28,7 +28,23 @@ export default function PasoSuite() {
     return <LoadingState message="Obteniendo esquema de flota..." fullHeight={false} />;
   }
 
-  const maxFilas = Math.max(...suites.map((s) => s.posicion_x + (s.alto_ui - 1)), 1);
+  // `posicion_x` es el orden de la fila de suites (1ª, 2ª, 3ª...), NO la fila
+  // de la grilla: `alto_ui` dice cuántas unidades de alto ocupa cada suite.
+  // Usar posicion_x como fila con span hacía que una suite alta invadiera la
+  // siguiente (la 1A ocupaba las filas 1-2 y la 2A arrancaba en la 2).
+  // Se acumulan los altos para obtener la fila real de inicio de cada grupo.
+  const filaInicial = {};
+  let cursorFila = 1;
+  [...new Set(suites.map((s) => s.posicion_x))]
+    .sort((a, b) => a - b)
+    .forEach((posX) => {
+      filaInicial[posX] = cursorFila;
+      const altoDelGrupo = Math.max(
+        ...suites.filter((s) => s.posicion_x === posX).map((s) => s.alto_ui || 1)
+      );
+      cursorFila += altoDelGrupo;
+    });
+  const maxFilas = Math.max(cursorFila - 1, 1);
 
   const handleSeleccionar = (suite) => {
     if (suite.estado === 'Ocupada') return;
@@ -54,15 +70,18 @@ export default function PasoSuite() {
         </div>
       </div>
 
-      <div className="relative mx-auto w-full max-w-sm rounded-b-xl rounded-t-[120px] border border-brand-border bg-brand-bg p-6 pb-16 pt-32 shadow-soft">
+      <div className="relative mx-auto w-full max-w-md rounded-b-xl rounded-t-[120px] border border-brand-border bg-brand-bg p-6 pb-16 pt-32 shadow-soft">
         {/* Cabina Pilotos */}
         <div className="absolute left-1/2 top-8 h-8 w-16 -translate-x-1/2 rounded-t-full border border-brand-border opacity-50" />
 
+        {/* La unidad de fila (72px) es la altura de una suite de alto_ui 1;
+            las más amplias ocupan varias y se ven proporcionalmente mayores.
+            El pasillo central va entre las dos columnas de habitáculos. */}
         <div
           className="relative z-10 grid gap-4"
           style={{
-            gridTemplateColumns: '1fr 80px 1fr',
-            gridTemplateRows: `repeat(${maxFilas}, minmax(100px, auto))`,
+            gridTemplateColumns: '1fr 48px 1fr',
+            gridTemplateRows: `repeat(${maxFilas}, minmax(72px, auto))`,
           }}
         >
           {suites.map((suite) => {
@@ -79,7 +98,10 @@ export default function PasoSuite() {
                 disabled={isOccupied}
                 onClick={() => handleSeleccionar(suite)}
                 aria-label={`Suite ${suite.codigo}, ${suite.tipo_suite}, ${isOccupied ? 'ocupada' : isSelected ? 'seleccionada' : 'disponible'}`}
-                style={{ gridColumn: `${suite.posicion_y}`, gridRow: `${suite.posicion_x} / span ${suite.alto_ui}` }}
+                style={{
+                  gridColumn: `${suite.posicion_y}`,
+                  gridRow: `${filaInicial[suite.posicion_x]} / span ${suite.alto_ui || 1}`,
+                }}
               >
                 <span className="mb-1 font-serif text-2xl">{suite.codigo}</span>
                 <span
