@@ -18,6 +18,16 @@ import PlaneIcon from '@/components/icons/PlaneIcon';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Check-in simulado: el estado vive en el navegador (no hay columna en BD).
+const leerCheckin = (pnr) => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(`aureum-checkin-${pnr}`) === 'true';
+  } catch {
+    return false;
+  }
+};
+
 export default function DetalleItinerario() {
   const { pnr } = useParams();
   const router = useRouter();
@@ -34,6 +44,18 @@ export default function DetalleItinerario() {
 
   const [confirmandoCancelacion, setConfirmandoCancelacion] = useState(false);
   const [cancelando, setCancelando] = useState(false);
+
+  const [checkinHecho, setCheckinHecho] = useState(() => leerCheckin(pnr));
+
+  const handleCheckin = () => {
+    try {
+      localStorage.setItem(`aureum-checkin-${pnr}`, 'true');
+    } catch {
+      // sin almacenamiento disponible: el estado vivirá solo en esta sesión
+    }
+    setCheckinHecho(true);
+    toast.success('Check-in completado', { description: 'Sus pases de abordar están listos para presentar en puerta.' });
+  };
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -139,6 +161,12 @@ export default function DetalleItinerario() {
 
   const vueloInfo = boletos.length > 0 ? boletos[0] : null;
 
+  // Ventana de check-in: desde 24 horas antes de la salida hasta el despegue.
+  const ahora = new Date();
+  const salida = vueloInfo ? new Date(vueloInfo.fecha_salida) : null;
+  const ventanaCheckinAbierta = salida && ahora >= new Date(salida.getTime() - 24 * 60 * 60 * 1000) && ahora < salida;
+  const checkinFuturo = salida && ahora < new Date(salida.getTime() - 24 * 60 * 60 * 1000);
+
   // ==========================
   // VISTA 1: PASARELA DE PAGO
   // ==========================
@@ -205,7 +233,26 @@ export default function DetalleItinerario() {
             <h1 className="font-sans text-3xl md:text-4xl font-black text-brand-dark tracking-widest">{reserva.codigo_pnr}</h1>
             <StatusBadge status={reserva.estado} />
           </div>
-          {isPendiente && <Button variant="primary" onClick={() => setMostrarPago(true)} className="animate-pulse">Saldar Cuenta</Button>}
+          <div className="flex flex-col items-start gap-2 md:items-end">
+            {isPendiente && <Button variant="primary" onClick={() => setMostrarPago(true)} className="animate-pulse">Saldar Cuenta</Button>}
+
+            {/* Check-in: solo con la reserva pagada y la ventana abierta */}
+            {isPagada && checkinHecho && (
+              <span className="border border-brand-gold/40 bg-brand-goldLight/40 px-4 py-2 text-ui font-bold uppercase tracking-[0.2em] text-brand-goldDark">
+                Check-in realizado
+              </span>
+            )}
+            {isPagada && !checkinHecho && ventanaCheckinAbierta && (
+              <Button variant="primary" onClick={handleCheckin}>
+                Hacer Check-in
+              </Button>
+            )}
+            {isPagada && !checkinHecho && checkinFuturo && (
+              <span className="text-ui uppercase text-brand-dark/50">
+                Check-in disponible 24 h antes de la salida
+              </span>
+            )}
+          </div>
         </header>
 
         {/* TABLERO GLOBAL DEL VUELO (Información centralizada) */}
@@ -300,7 +347,13 @@ export default function DetalleItinerario() {
                         value={`AUREUM-SKY|PNR:${reserva.codigo_pnr}|BOLETO:${boleto.boleto_id}|PASAJERO:${boleto.nombres} ${boleto.apellidos}|SUITE:${boleto.codigo_suite}`}
                         size={96}
                       />
-                      <div className="mt-3 text-ui tracking-widest text-brand-dark/65 uppercase font-bold text-center">Boleto #{boleto.boleto_id.toString().padStart(6, '0')}</div>
+                      {/* El id es un UUID: se muestra un código corto legible */}
+                      <div className="mt-3 text-ui tracking-widest text-brand-dark/65 uppercase font-bold text-center">Boleto #{String(boleto.boleto_id).replace(/-/g, '').slice(0, 6).toUpperCase()}</div>
+                      {checkinHecho && (
+                        <div className="mt-2 border border-brand-gold/40 bg-brand-goldLight/40 px-3 py-1 text-ui font-bold uppercase tracking-[0.2em] text-brand-goldDark">
+                          Check-in OK
+                        </div>
+                      )}
                     </div>
 
                   </Card>

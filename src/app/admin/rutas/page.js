@@ -121,6 +121,8 @@ export default function AdminVuelos() {
           badge="Panel de Control"
           title="Gestión de Flota"
           titleEmphasis="Flota"
+          actionText="Ver Dashboard"
+          actionHref="/admin/dashboard"
         />
 
         {/* ÁREA DE FORMULARIO */}
