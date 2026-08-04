@@ -1,7 +1,5 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-.env.local
-
 # dependencies
 /node_modules
 /.pnp
@@ -41,7 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# archivos locales de herramientas de IA (no van al repositorio)
+# nota: con mayúsculas exactas para que también se ignoren en Linux/macOS
+CLAUDE.md
+AGENTS.md
 claude.md
 agents.md
-ultra_premium_airline_landing.html
-.claude/*
+.claude/
