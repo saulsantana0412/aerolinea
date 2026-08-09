@@ -1,49 +1,16 @@
-"use client";
-
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useRouter } from 'next/navigation';
+import Buscador from '@/components/Buscador';
 import Button from '@/components/ui/Button';
 import ArrowRightIcon from '@/components/icons/ArrowRightIcon';
 
+/**
+ * Portada: bloque editorial + el buscador del sitio.
+ * El buscador NO se duplica aquí: se reutiliza el mismo componente de
+ * /rutas (antes eran dos formularios distintos que se desincronizaban).
+ */
 export default function HeroSearch() {
-    const router = useRouter();
-    const [destinos, setDestinos] = useState([]);
-    const [tiposSuite, setTiposSuite] = useState([]);
-    const [busqueda, setBusqueda] = useState({ origen: '', destino: '', fecha: '', regreso: '', suite: '' });
-
-    useEffect(() => {
-        const fetchData = async () => {
-            // Traer destinos activos
-            const { data: dataDestinos } = await supabase.from('v_destinos_activos').select('*');
-            if (dataDestinos) setDestinos(dataDestinos);
-
-            // Traer tipos de suite para el selector
-            const { data: dataSuites } = await supabase.from('tipos_suite').select('id, nombre');
-            if (dataSuites) setTiposSuite(dataSuites);
-        };
-        fetchData();
-    }, []);
-
-    const handleBuscar = (e) => {
-        e.preventDefault();
-
-        const params = new URLSearchParams();
-        if (busqueda.origen) params.append('origen', busqueda.origen);
-        if (busqueda.destino) params.append('destino', busqueda.destino);
-        if (busqueda.fecha) params.append('fecha', busqueda.fecha);
-        if (busqueda.regreso) params.append('regreso', busqueda.regreso);
-        if (busqueda.suite) params.append('suite', busqueda.suite);
-
-        const queryString = params.toString();
-        router.push(queryString ? `/rutas?${queryString}` : '/rutas');
-    };
-
     return (
-        /* 1. CONTENEDOR PRINCIPAL: 
-          Ocupa exactamente el 90% de la pantalla (100vh - 10vh del Navbar).
-          Usamos flex y flex-col para distribuir el espacio interno.
-        */
+        /* Ocupa exactamente el 90% de la pantalla (100vh - 10vh del Navbar);
+           flex-col reparte el espacio y empuja el buscador al fondo. */
         <div className="flex flex-col min-h-[90vh]">
             <section className="relative flex-1 flex flex-col justify-center text-brand-dark overflow-hidden bg-brand-bg">
                 {/* Imagen de fondo fija */}
@@ -72,56 +39,8 @@ export default function HeroSearch() {
                 </div>
             </section>
 
-            {/* 3. SEARCH BAR: 
-        Ya no necesita una altura fija (min-h-[25vh]). Tomará la altura natural de su contenido 
-        y el "flex-1" de arriba lo empujará perfectamente hacia abajo.
-      */}
-            <div className="bg-white border-y border-brand-gold relative z-20">
-                <form onSubmit={handleBuscar} className="flex flex-col md:flex-row w-full">
-                    {/* Origen: opcional, igual que el buscador de /rutas */}
-                    <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
-                        <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Origen</div>
-                        <select value={busqueda.origen} onChange={(e) => setBusqueda({ ...busqueda, origen: e.target.value })} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none">
-                            <option value="">Cualquier ciudad</option>
-                            {destinos.map(d => <option key={d.aeropuerto_id} value={d.codigo_iata}>{d.ciudad} · {d.codigo_iata}</option>)}
-                        </select>
-                    </div>
-                    {/* Destino: opcional */}
-                    <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
-                        <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Destino</div>
-                        <select value={busqueda.destino} onChange={(e) => setBusqueda({ ...busqueda, destino: e.target.value })} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none">
-                            <option value="">Cualquier ciudad</option>
-                            {destinos.map(d => <option key={d.aeropuerto_id} value={d.codigo_iata}>{d.ciudad} · {d.codigo_iata}</option>)}
-                        </select>
-                    </div>
-                    {/* Fecha: no se permiten fechas pasadas */}
-                    <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
-                        <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Fecha de salida</div>
-                        <input type="date" min={new Date().toISOString().split('T')[0]} value={busqueda.fecha} onChange={(e) => setBusqueda({ ...busqueda, fecha: e.target.value })} className="bg-transparent text-brand-dark text-small w-full outline-none" />
-                    </div>
-                    {/* Regreso: opcional; convierte la búsqueda en ida y vuelta */}
-                    <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
-                        <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Regreso (opcional)</div>
-                        <input type="date" min={busqueda.fecha || new Date().toISOString().split('T')[0]} value={busqueda.regreso} onChange={(e) => setBusqueda({ ...busqueda, regreso: e.target.value })} className="bg-transparent text-brand-dark text-small w-full outline-none" />
-                    </div>
-                    {/* Suite */}
-                    <div className="flex flex-col flex-1 px-8 py-6 border-b md:border-b-0 md:border-r border-brand-gold">
-                        <div className="text-ui uppercase text-brand-goldDark mb-2 font-bold">Tipo de suite</div>
-                        <select value={busqueda.suite} onChange={(e) => setBusqueda({ ...busqueda, suite: e.target.value })} className="bg-transparent text-brand-dark text-small w-full cursor-pointer outline-none">
-                            <option value="">Cualquier suite</option>
-                            {tiposSuite.map(s => <option key={s.id} value={s.nombre}>{s.nombre}</option>)}
-                        </select>
-                    </div>
-
-                    {/* Botón */}
-                    <div className="flex items-center px-8 py-6">
-                        <Button type="submit" fullWidth>
-                            Buscar vuelos
-                        </Button>
-                    </div>
-                </form>
-            </div>
-
+            {/* Aquí no se fija al hacer scroll: va al final del hero */}
+            <Buscador sticky={false} />
         </div>
     );
 }

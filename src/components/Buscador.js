@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Button from './ui/Button';
@@ -17,7 +17,7 @@ const filtrosDesdeParams = (searchParams) => ({
   suite: searchParams.get('suite') || '',
 });
 
-export default function Buscador() {
+function BuscadorContenido({ sticky }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [destinos, setDestinos] = useState([]);
@@ -71,7 +71,11 @@ export default function Buscador() {
   };
 
   return (
-    <div className="sticky top-[10vh] z-30 bg-white border-y border-brand-gold w-full shadow-soft">
+    <div
+      className={`w-full border-y border-brand-gold bg-white ${
+        sticky ? 'sticky top-[10vh] z-30 shadow-soft' : 'relative z-20'
+      }`}
+    >
       <form onSubmit={handleBuscar} className="flex flex-col md:flex-row w-full max-w-7xl mx-auto">
 
         {/* Origen (Sin required, opción por defecto vacía) */}
@@ -151,5 +155,29 @@ export default function Buscador() {
 
       </form>
     </div>
+  );
+}
+
+/**
+ * Buscador de vuelos único del sitio: se usa igual en la portada y en
+ * /rutas. Siempre navega a /rutas con los filtros en la URL, así que en
+ * /rutas también refleja los filtros activos y permite limpiarlos.
+ *
+ * @param sticky  Si queda fijo bajo la barra de navegación al hacer scroll
+ *                (true en /rutas). En la portada va al final del hero, así
+ *                que se usa false.
+ *
+ * El límite de Suspense va aquí dentro porque useSearchParams lo exige al
+ * prerenderizar; de este modo cualquier página puede montarlo sin envolverlo.
+ */
+export default function Buscador({ sticky = true }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-[92px] w-full border-y border-brand-gold bg-white" />
+      }
+    >
+      <BuscadorContenido sticky={sticky} />
+    </Suspense>
   );
 }
