@@ -26,10 +26,21 @@ export default function Navbar() {
 
   const isActive = (href) => pathname === href || pathname.startsWith(`${href}/`);
 
+  // La opción activa se marca en dorado (goldDark, que sí contrasta sobre
+  // blanco para texto pequeño) más un subrayado en oro, el mismo acento
+  // que usan los encabezados del sitio.
   const linkClasses = (href) =>
-    `transition-all duration-300 ${
-      isActive(href) ? 'text-brand-dark font-medium' : 'hover:text-brand-dark'
+    `relative py-1 transition-all duration-300 ${
+      isActive(href) ? 'text-brand-goldDark font-medium' : 'hover:text-brand-dark'
     }`;
+
+  // Subrayado dorado bajo la opción activa. Es una función que devuelve JSX
+  // (no un componente): declarar componentes dentro del render reinicia su
+  // estado en cada pasada y el linter de React lo rechaza.
+  const subrayado = (href) =>
+    isActive(href) ? (
+      <span className="absolute -bottom-0.5 left-0 block h-px w-full bg-brand-gold" />
+    ) : null;
 
   return (
     <nav className="fixed top-0 w-full min-h-[10vh] z-50 bg-white border-b border-brand-border">
@@ -54,6 +65,7 @@ export default function Navbar() {
           {NAV_LINKS.map(({ href, label }) => (
             <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined} className={linkClasses(href)}>
               {label}
+              {subrayado(href)}
             </Link>
           ))}
 
@@ -61,9 +73,11 @@ export default function Navbar() {
             <>
               <Link href="/mis-viajes" aria-current={isActive('/mis-viajes') ? 'page' : undefined} className={linkClasses('/mis-viajes')}>
                 MIS ITINERARIOS
+                {subrayado('/mis-viajes')}
               </Link>
               <Link href="/perfil" aria-current={isActive('/perfil') ? 'page' : undefined} className={linkClasses('/perfil')}>
                 MI PERFIL
+                {subrayado('/perfil')}
               </Link>
             </>
           )}
