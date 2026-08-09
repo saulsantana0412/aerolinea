@@ -53,7 +53,7 @@ export default function SiteFooter() {
       <div className="border-t border-brand-border">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-md py-5 text-ui uppercase text-brand-dark/40 sm:flex-row md:px-xl">
           <span>© 2026 Aureum Sky. Todos los derechos reservados.</span>
-          <span>Sitio de demostración académica</span>
+          <span>GRUPO 3</span>
         </div>
       </div>
     </footer>
